@@ -291,7 +291,7 @@ export function SelectBox<T extends string>({
       {label ? (
         <span
           id={labelId}
-          className={hideLabel ? "sr-only" : labelClassName}
+          className={hideLabel ? "sr-only" : joinClass(labelClassName, "cursor-pointer")}
           onClick={() => comboboxRef.current?.focus()}
         >
           {label}
