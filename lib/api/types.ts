@@ -337,3 +337,25 @@ export type ApiUpdateAdminAccountRequest = {
 export type ApiResetAdminPasswordResponse = {
   temporaryPassword: string;
 };
+
+export type ApiAdminAuditAction =
+  | "account_created"
+  | "account_updated"
+  | "password_reset"
+  | "account_unlocked"
+  | "account_disabled"
+  | "account_enabled"
+  | "account_recovered";
+
+export type ApiAdminAuditEvent = {
+  id: number;
+  action: ApiAdminAuditAction;
+  /** 없으면 서버 콘솔(admin-recover) */
+  actorId: string | null;
+  actorLoginId: string | null;
+  targetId: string;
+  targetLoginId: string;
+  detail: Record<string, unknown>;
+  ip: string | null;
+  createdAt: string;
+};

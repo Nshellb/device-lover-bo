@@ -1,6 +1,7 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { toKoreanErrorMessage } from "@/lib/api/error-messages";
+import { clientHeadersFrom } from "@/lib/auth/api";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session";
 import type {
   ApiAdminAccount,
@@ -14,6 +15,7 @@ import type {
   ApiCameraWriteRequest,
   ApiCatalogBrand,
   ApiCreateAdminAccountRequest,
+  ApiAdminAuditEvent,
   ApiCreatedAdminAccount,
   ApiResetAdminPasswordResponse,
   ApiUpdateAdminAccountRequest,
@@ -76,7 +78,12 @@ async function apiFetch<T>(
     options && "method" in options
       ? {
           method: options.method,
-          headers: { "content-type": "application/json", ...authorization },
+          // 변경 요청은 감사 기록에 남으므로 브라우저의 IP·UA를 함께 넘긴다.
+          headers: {
+            "content-type": "application/json",
+            ...clientHeadersFrom(await headers()),
+            ...authorization,
+          },
           body: JSON.stringify(options.body),
           cache: "no-store",
         }
@@ -413,5 +420,18 @@ export async function enableAdminAccount(id: string): Promise<ApiAdminAccount> {
     `/api/v1/admin/accounts/${encodeURIComponent(id)}/enable`,
     undefined,
     { method: "POST", body: {} },
+  );
+}
+
+export const AUDIT_PAGE_SIZE = 50;
+
+export async function listAdminAuditEvents(params: {
+  targetId?: string;
+  before?: string;
+}): Promise<ApiAdminAuditEvent[]> {
+  return apiFetch<ApiAdminAuditEvent[]>(
+    "/api/v1/admin/audit-events",
+    { targetId: params.targetId, before: params.before, limit: String(AUDIT_PAGE_SIZE) },
+    { noStore: true },
   );
 }

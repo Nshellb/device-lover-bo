@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import Link from "next/link";
 
 import { AccountManager } from "@/components/accounts/account-manager";
 import { listAdminAccounts } from "@/lib/api/client";
@@ -12,7 +13,14 @@ export default async function AccountsPage() {
 
   return (
     <div>
-      <h1 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">BO 계정 관리</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">BO 계정 관리</h1>
+        {claims?.role === "owner" ? (
+          <Link href="/accounts/history" className="text-sm text-blue-600 hover:underline dark:text-blue-400">
+            변경 기록
+          </Link>
+        ) : null}
+      </div>
       <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
         새 계정은 임시 비밀번호로 만들어지고, 첫 로그인 때 비밀번호를 바꿔야 합니다.
       </p>

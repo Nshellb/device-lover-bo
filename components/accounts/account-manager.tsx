@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { Toast } from "@/components/ui/confirm-dialog";
@@ -543,6 +544,14 @@ function EditAccountDialog({
             <span className="ml-2 font-mono text-sm font-normal text-zinc-500">{account.loginId}</span>
           ) : null}
         </h2>
+        {!temporaryPassword ? (
+          <Link
+            href={`/accounts/history?targetId=${account.id}`}
+            className="mt-1 inline-block text-xs text-blue-600 hover:underline dark:text-blue-400"
+          >
+            이 계정의 변경 기록
+          </Link>
+        ) : null}
 
         {isDisabled && !temporaryPassword ? (
           <div className="mt-4 flex flex-col gap-4">

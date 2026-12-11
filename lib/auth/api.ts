@@ -16,16 +16,21 @@ export type AuthApiResult<T> =
 const ADMIN_PROXY_SECRET = process.env.ADMIN_PROXY_SECRET;
 
 export function forwardedClientHeaders(request: Request): Record<string, string> {
+  return clientHeadersFrom(request.headers);
+}
+
+// 브라우저 요청의 헤더로 API에 넘길 클라이언트 정보(IP·UA, 프록시 비밀값)를 만든다.
+// API는 이 IP를 로그인 시도 제한과 감사 기록에 쓴다.
+export function clientHeadersFrom(incoming: Headers): Record<string, string> {
   const headers: Record<string, string> = {};
-  const forwardedFor =
-    request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip");
-  const userAgent = request.headers.get("user-agent");
+  const forwardedFor = incoming.get("x-forwarded-for") ?? incoming.get("x-real-ip");
+  const userAgent = incoming.get("user-agent");
   if (forwardedFor) headers["x-forwarded-for"] = forwardedFor;
   if (userAgent) headers["user-agent"] = userAgent;
 
   if (ADMIN_PROXY_SECRET) {
     headers["x-admin-proxy-secret"] = ADMIN_PROXY_SECRET;
-    const clientIp = clientIpOf(request);
+    const clientIp = clientIpOf(incoming);
     if (clientIp) headers["x-admin-client-ip"] = clientIp;
   }
   return headers;
@@ -34,10 +39,10 @@ export function forwardedClientHeaders(request: Request): Record<string, string>
 // 호스팅의 앞단 프록시가 넣는 x-real-ip를 먼저 믿고, 없으면 x-forwarded-for 첫 값.
 // 앞단이 브라우저가 보낸 x-forwarded-for를 지우지 않고 뒤에 덧붙이는 구성이면 첫 값은
 // 위조할 수 있으니, 그런 곳에서는 x-real-ip를 설정해야 한다.
-function clientIpOf(request: Request): string | null {
-  const realIp = request.headers.get("x-real-ip")?.trim();
+function clientIpOf(incoming: Headers): string | null {
+  const realIp = incoming.get("x-real-ip")?.trim();
   if (realIp) return realIp;
-  const first = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const first = incoming.get("x-forwarded-for")?.split(",")[0]?.trim();
   return first || null;
 }
 
