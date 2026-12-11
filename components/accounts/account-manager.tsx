@@ -53,10 +53,17 @@ function Badge({ tone, children }: { tone: "zinc" | "red" | "amber" | "blue"; ch
   );
 }
 
-export function AccountManager({ initialAccounts }: { initialAccounts: ApiAdminAccount[] }) {
+export function AccountManager({
+  initialAccounts,
+  currentAdminId,
+}: {
+  initialAccounts: ApiAdminAccount[];
+  currentAdminId: string;
+}) {
   const [accounts, setAccounts] = useState(initialAccounts);
   const [filter, setFilter] = useState<StatusFilter>("active");
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<ApiAdminAccount | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const visible = useMemo(
@@ -67,6 +74,11 @@ export function AccountManager({ initialAccounts }: { initialAccounts: ApiAdminA
   function handleCreated(account: ApiAdminAccount) {
     setAccounts((prev) => [...prev, account]);
     setFilter((current) => (current === "disabled" ? "active" : current));
+  }
+
+  function handleUpdated(account: ApiAdminAccount) {
+    setAccounts((prev) => prev.map((existing) => (existing.id === account.id ? account : existing)));
+    setEditing((current) => (current?.id === account.id ? account : current));
   }
 
   function showToast(message: string) {
@@ -84,6 +96,16 @@ export function AccountManager({ initialAccounts }: { initialAccounts: ApiAdminA
             setCreating(false);
             if (created) showToast("계정을 만들었습니다");
           }}
+        />
+      ) : null}
+
+      {editing ? (
+        <EditAccountDialog
+          account={editing}
+          isSelf={editing.id === currentAdminId}
+          onUpdated={handleUpdated}
+          onToast={showToast}
+          onClose={() => setEditing(null)}
         />
       ) : null}
 
@@ -123,7 +145,7 @@ export function AccountManager({ initialAccounts }: { initialAccounts: ApiAdminA
           <caption className="sr-only">BO 계정 목록</caption>
           <thead className="bg-zinc-50 text-xs font-semibold text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
             <tr>
-              {["아이디", "이름", "이메일", "권한", "상태", "마지막 로그인", "생성"].map((label) => (
+              {["아이디", "이름", "이메일", "권한", "상태", "마지막 로그인", "생성", ""].map((label) => (
                 <th key={label} scope="col" className="whitespace-nowrap px-4 py-3 font-semibold">
                   {label}
                 </th>
@@ -133,14 +155,19 @@ export function AccountManager({ initialAccounts }: { initialAccounts: ApiAdminA
           <tbody className="divide-y divide-zinc-100 text-zinc-600 dark:divide-zinc-800 dark:text-zinc-400">
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-zinc-400">
+                <td colSpan={8} className="px-4 py-10 text-center text-zinc-400">
                   해당하는 계정이 없습니다.
                 </td>
               </tr>
             ) : (
               visible.map((account) => (
                 <tr key={account.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
-                  <td className="px-4 py-3 font-mono text-zinc-900 dark:text-zinc-100">{account.loginId}</td>
+                  <td className="px-4 py-3 font-mono text-zinc-900 dark:text-zinc-100">
+                    {account.loginId}
+                    {account.id === currentAdminId ? (
+                      <span className="ml-1 font-sans text-xs text-zinc-400">(나)</span>
+                    ) : null}
+                  </td>
                   <td className="px-4 py-3 text-zinc-900 dark:text-zinc-100">{account.name}</td>
                   <td className="px-4 py-3">{account.email ?? "-"}</td>
                   <td className="px-4 py-3">
@@ -168,6 +195,15 @@ export function AccountManager({ initialAccounts }: { initialAccounts: ApiAdminA
                       <span className="ml-1 text-xs text-zinc-400">by {account.createdByLoginId}</span>
                     ) : null}
                   </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => setEditing(account)}
+                      className="rounded-lg border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-600 hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-zinc-50"
+                    >
+                      관리
+                    </button>
+                  </td>
                 </tr>
               ))
             )}
@@ -192,7 +228,6 @@ function CreateAccountDialog({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [created, setCreated] = useState<ApiCreatedAdminAccount | null>(null);
-  const [copied, setCopied] = useState(false);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -234,16 +269,6 @@ function CreateAccountDialog({
     }
   }
 
-  async function copyPassword() {
-    if (!created) return;
-    try {
-      await navigator.clipboard.writeText(created.temporaryPassword);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div
@@ -257,28 +282,12 @@ function CreateAccountDialog({
         </h2>
 
         {created ? (
-          <div className="mt-4 flex flex-col gap-4">
-            <p className="text-sm text-zinc-600 dark:text-zinc-300">
-              <span className="font-mono font-semibold">{created.account.loginId}</span> 계정의 임시
-              비밀번호입니다. 첫 로그인 때 새 비밀번호로 바꾸게 됩니다.
-            </p>
-            <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800">
-              <code className="flex-1 select-all font-mono text-base tracking-wider text-zinc-950 dark:text-zinc-50">
-                {created.temporaryPassword}
-              </code>
-              <button type="button" onClick={copyPassword} className={secondaryButtonClass}>
-                {copied ? "복사됨" : "복사"}
-              </button>
-            </div>
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-              이 창을 닫으면 임시 비밀번호를 다시 볼 수 없습니다. 지금 전달하거나 복사해두세요.
-            </p>
-            <div className="flex justify-end">
-              <button type="button" onClick={() => onClose(true)} className={primaryButtonClass}>
-                확인
-              </button>
-            </div>
-          </div>
+          <TemporaryPasswordPanel
+            loginId={created.account.loginId}
+            temporaryPassword={created.temporaryPassword}
+            intro="계정의 임시 비밀번호입니다. 첫 로그인 때 새 비밀번호로 바꾸게 됩니다."
+            onDone={() => onClose(true)}
+          />
         ) : (
           <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
             {error ? (
@@ -346,6 +355,275 @@ function CreateAccountDialog({
               </button>
             </div>
           </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TemporaryPasswordPanel({
+  loginId,
+  temporaryPassword,
+  intro,
+  onDone,
+}: {
+  loginId: string;
+  temporaryPassword: string;
+  intro: string;
+  onDone: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  async function copyPassword() {
+    try {
+      await navigator.clipboard.writeText(temporaryPassword);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 flex flex-col gap-4">
+      <p className="text-sm text-zinc-600 dark:text-zinc-300">
+        <span className="font-mono font-semibold">{loginId}</span> {intro}
+      </p>
+      <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800">
+        <code
+          data-temporary-password
+          className="flex-1 select-all font-mono text-base tracking-wider text-zinc-950 dark:text-zinc-50"
+        >
+          {temporaryPassword}
+        </code>
+        <button type="button" onClick={copyPassword} className={secondaryButtonClass}>
+          {copied ? "복사됨" : "복사"}
+        </button>
+      </div>
+      <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+        이 창을 닫으면 임시 비밀번호를 다시 볼 수 없습니다. 지금 전달하거나 복사해두세요.
+      </p>
+      <div className="flex justify-end">
+        <button type="button" onClick={onDone} className={primaryButtonClass}>
+          확인
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function EditAccountDialog({
+  account,
+  isSelf,
+  onUpdated,
+  onToast,
+  onClose,
+}: {
+  account: ApiAdminAccount;
+  isSelf: boolean;
+  onUpdated: (account: ApiAdminAccount) => void;
+  onToast: (message: string) => void;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState(account.name);
+  const [email, setEmail] = useState(account.email ?? "");
+  const [role, setRole] = useState<ApiAdminRole>(account.role);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
+
+  const roleChanged = role !== account.role;
+
+  async function request<T>(url: string, init: RequestInit, fallback: string): Promise<T | null> {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(url, init);
+      const body = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(body?.error?.message ?? fallback);
+        return null;
+      }
+      return body as T;
+    } catch {
+      setError(`${fallback} 네트워크 상태를 확인해주세요.`);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSave(event: React.FormEvent) {
+    event.preventDefault();
+    if (!name.trim()) {
+      setError("이름을 입력해주세요.");
+      return;
+    }
+    const updated = await request<ApiAdminAccount>(
+      `/api/admin/accounts/${account.id}`,
+      {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), role }),
+      },
+      "계정을 수정하지 못했습니다.",
+    );
+    if (updated) {
+      onUpdated(updated);
+      onToast(roleChanged ? "저장했습니다. 이 계정은 다시 로그인해야 합니다." : "저장했습니다");
+      onClose();
+    }
+  }
+
+  async function handleUnlock() {
+    const updated = await request<ApiAdminAccount>(
+      `/api/admin/accounts/${account.id}/unlock`,
+      { method: "POST" },
+      "잠금을 해제하지 못했습니다.",
+    );
+    if (updated) {
+      onUpdated(updated);
+      onToast("잠금을 해제했습니다");
+    }
+  }
+
+  async function handleReset() {
+    setConfirmingReset(false);
+    const result = await request<{ temporaryPassword: string }>(
+      `/api/admin/accounts/${account.id}/reset-password`,
+      { method: "POST" },
+      "비밀번호를 초기화하지 못했습니다.",
+    );
+    if (result) {
+      setTemporaryPassword(result.temporaryPassword);
+      onUpdated({ ...account, mustChangePassword: true, lockedUntil: null });
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-account-title"
+        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-zinc-900"
+      >
+        <h2 id="edit-account-title" className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+          {temporaryPassword ? "비밀번호를 초기화했습니다" : "계정 관리"}
+          {!temporaryPassword ? (
+            <span className="ml-2 font-mono text-sm font-normal text-zinc-500">{account.loginId}</span>
+          ) : null}
+        </h2>
+
+        {temporaryPassword ? (
+          <TemporaryPasswordPanel
+            loginId={account.loginId}
+            temporaryPassword={temporaryPassword}
+            intro="계정의 새 임시 비밀번호입니다. 이 계정은 로그아웃됐고, 다음 로그인 때 비밀번호를 바꾸게 됩니다."
+            onDone={onClose}
+          />
+        ) : (
+          <>
+            <form onSubmit={handleSave} className="mt-4 flex flex-col gap-4">
+              {error ? (
+                <p role="alert" className={errorClass}>
+                  {error}
+                </p>
+              ) : null}
+              <div>
+                <label htmlFor="edit-account-name" className={labelClass}>
+                  이름
+                </label>
+                <input
+                  id="edit-account-name"
+                  required
+                  maxLength={50}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-account-email" className={labelClass}>
+                  이메일 (선택, 비우면 삭제)
+                </label>
+                <input
+                  id="edit-account-email"
+                  type="email"
+                  autoComplete="off"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <SelectBox<ApiAdminRole>
+                  label="권한"
+                  options={ROLE_OPTIONS}
+                  value={role}
+                  onChange={setRole}
+                  disabled={isSelf}
+                />
+                {isSelf ? (
+                  <p className="mt-1 text-xs text-zinc-400">본인 계정의 권한은 바꿀 수 없습니다.</p>
+                ) : roleChanged ? (
+                  <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                    권한을 바꾸면 이 계정의 로그인이 모두 종료됩니다.
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={onClose} className={secondaryButtonClass}>
+                  닫기
+                </button>
+                <button type="submit" disabled={busy} className={primaryButtonClass}>
+                  저장
+                </button>
+              </div>
+            </form>
+
+            <div className="mt-6 flex flex-col gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+              {account.lockedUntil ? (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-zinc-600 dark:text-zinc-300">
+                    로그인 실패로 {formatDateTime(account.lockedUntil).slice(11)}까지 잠겨 있습니다.
+                  </p>
+                  <button type="button" onClick={handleUnlock} disabled={busy} className={secondaryButtonClass}>
+                    잠금 해제
+                  </button>
+                </div>
+              ) : null}
+              {isSelf ? (
+                <p className="text-xs text-zinc-400">본인 비밀번호는 상단의 &apos;비밀번호 변경&apos;에서 바꿀 수 있습니다.</p>
+              ) : confirmingReset ? (
+                <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/30">
+                  <p className="text-sm text-red-700 dark:text-red-400">
+                    새 임시 비밀번호를 발급합니다. 이 계정은 바로 로그아웃되고 기존 비밀번호로는 로그인할 수 없습니다.
+                  </p>
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setConfirmingReset(false)} className={secondaryButtonClass}>
+                      취소
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      disabled={busy}
+                      className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                    >
+                      초기화
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-zinc-600 dark:text-zinc-300">비밀번호를 잊었다면 임시 비밀번호를 새로 발급합니다.</p>
+                  <button type="button" onClick={() => setConfirmingReset(true)} className={secondaryButtonClass}>
+                    비밀번호 초기화
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
         )}
       </div>
     </div>

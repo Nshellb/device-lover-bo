@@ -18,7 +18,7 @@ export default async function AccountsPage() {
       </p>
       <div className="mt-5">
         {claims?.role === "owner" ? (
-          <AccountManager initialAccounts={await listAdminAccounts()} />
+          <AccountManager initialAccounts={await listAdminAccounts()} currentAdminId={claims.sub} />
         ) : (
           <p className="rounded-lg border border-zinc-200 px-4 py-6 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
             계정 관리는 오너 권한이 있는 계정만 사용할 수 있습니다.

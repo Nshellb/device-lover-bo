@@ -15,6 +15,8 @@ import type {
   ApiCatalogBrand,
   ApiCreateAdminAccountRequest,
   ApiCreatedAdminAccount,
+  ApiResetAdminPasswordResponse,
+  ApiUpdateAdminAccountRequest,
   ApiDeviceDetail,
   ApiDeviceListResponse,
   ApiDeviceWriteRequest,
@@ -64,7 +66,7 @@ async function apiFetch<T>(
   path: string,
   params?: Record<string, string | undefined>,
   options?:
-    | { method: "POST" | "PUT"; body: unknown }
+    | { method: "POST" | "PUT" | "PATCH"; body: unknown }
     | { noStore: true },
 ): Promise<T> {
   const url = buildUrl(path, params);
@@ -370,4 +372,30 @@ export async function createAdminAccount(
     method: "POST",
     body: payload,
   });
+}
+
+export async function updateAdminAccount(
+  id: string,
+  payload: ApiUpdateAdminAccountRequest,
+): Promise<ApiAdminAccount> {
+  return apiFetch<ApiAdminAccount>(`/api/v1/admin/accounts/${encodeURIComponent(id)}`, undefined, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export async function resetAdminAccountPassword(id: string): Promise<ApiResetAdminPasswordResponse> {
+  return apiFetch<ApiResetAdminPasswordResponse>(
+    `/api/v1/admin/accounts/${encodeURIComponent(id)}/reset-password`,
+    undefined,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function unlockAdminAccount(id: string): Promise<ApiAdminAccount> {
+  return apiFetch<ApiAdminAccount>(
+    `/api/v1/admin/accounts/${encodeURIComponent(id)}/unlock`,
+    undefined,
+    { method: "POST", body: {} },
+  );
 }

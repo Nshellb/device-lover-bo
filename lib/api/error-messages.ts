@@ -39,6 +39,10 @@ const EXACT: Record<string, string> = {
   "loginId already exists": "이미 사용 중인 아이디입니다.",
   "name must be 1-50 characters": "이름은 1~50자여야 합니다.",
   "email is invalid": "이메일 형식이 올바르지 않습니다.",
+  "cannot change your own role": "본인 계정의 권한은 바꿀 수 없습니다.",
+  "at least one active owner must remain": "활성 오너가 최소 한 명은 있어야 합니다.",
+  "use /api/v1/admin/me/password to change your own password":
+    "본인 비밀번호는 상단의 '비밀번호 변경'에서 바꿔주세요.",
   "password change required": "비밀번호를 먼저 변경해야 합니다.",
   "internal server error": "서버 내부 오류가 발생했습니다.",
   "category must be smartphone": "카테고리는 스마트폰이어야 합니다.",

@@ -323,3 +323,14 @@ export type ApiCreatedAdminAccount = {
   /** 이 응답에서만 볼 수 있다. */
   temporaryPassword: string;
 };
+
+export type ApiUpdateAdminAccountRequest = {
+  name?: string;
+  /** 빈 문자열이면 지운다. */
+  email?: string;
+  role?: ApiAdminRole;
+};
+
+export type ApiResetAdminPasswordResponse = {
+  temporaryPassword: string;
+};
