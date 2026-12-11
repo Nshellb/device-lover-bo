@@ -108,6 +108,7 @@ const FALLBACK_BY_CODE: Record<string, string> = {
   forbidden: "이 작업을 할 권한이 없습니다.",
   password_change_required: "비밀번호를 먼저 변경해야 합니다.",
   account_locked: "로그인에 여러 번 실패해 잠시 잠겼습니다.",
+  too_many_attempts: "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요.",
   database_unavailable: "데이터베이스에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.",
   internal_error: "서버 내부 오류가 발생했습니다.",
   unknown_error: "요청을 처리하지 못했습니다.",

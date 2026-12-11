@@ -3,9 +3,13 @@ import { cookies } from "next/headers";
 import { apiLogin, forwardedClientHeaders } from "@/lib/auth/api";
 import { writeSessionCookies } from "@/lib/auth/session";
 
+// API 오류 코드별 로그인 화면 문구
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   unauthorized: "아이디 또는 비밀번호가 올바르지 않습니다.",
-  account_locked: "로그인에 5회 연속 실패해 15분간 잠겼습니다. 잠시 후 다시 시도해주세요.",
+  account_locked:
+    "로그인 실패가 많아 계정이 15분간 잠겼습니다. 잠시 후 다시 시도하거나 관리자에게 잠금 해제를 요청해주세요.",
+  too_many_attempts: "로그인 시도가 너무 많습니다. 15분쯤 뒤에 다시 시도해주세요.",
+  forbidden: "로그인 서버 설정이 맞지 않습니다. 관리자에게 문의해주세요.",
 };
 
 export async function POST(request: Request) {

@@ -11,6 +11,10 @@ export type AuthApiResult<T> =
   | { ok: false; status: number; code: string; message: string };
 
 // API의 접속기록용. 브라우저 → BO로 들어온 요청의 클라이언트 정보를 넘긴다.
+// API와 같은 값. 설정하면 API는 이 값을 실은 로그인만 받고, 로그인 시도 제한의 IP로
+// x-admin-client-ip를 믿는다. 운영에서는 반드시 설정한다(없으면 IP를 위조할 수 있다).
+const ADMIN_PROXY_SECRET = process.env.ADMIN_PROXY_SECRET;
+
 export function forwardedClientHeaders(request: Request): Record<string, string> {
   const headers: Record<string, string> = {};
   const forwardedFor =
@@ -18,7 +22,23 @@ export function forwardedClientHeaders(request: Request): Record<string, string>
   const userAgent = request.headers.get("user-agent");
   if (forwardedFor) headers["x-forwarded-for"] = forwardedFor;
   if (userAgent) headers["user-agent"] = userAgent;
+
+  if (ADMIN_PROXY_SECRET) {
+    headers["x-admin-proxy-secret"] = ADMIN_PROXY_SECRET;
+    const clientIp = clientIpOf(request);
+    if (clientIp) headers["x-admin-client-ip"] = clientIp;
+  }
   return headers;
+}
+
+// 호스팅의 앞단 프록시가 넣는 x-real-ip를 먼저 믿고, 없으면 x-forwarded-for 첫 값.
+// 앞단이 브라우저가 보낸 x-forwarded-for를 지우지 않고 뒤에 덧붙이는 구성이면 첫 값은
+// 위조할 수 있으니, 그런 곳에서는 x-real-ip를 설정해야 한다.
+function clientIpOf(request: Request): string | null {
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+  const first = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return first || null;
 }
 
 async function call<T>(
