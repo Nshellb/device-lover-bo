@@ -430,6 +430,8 @@ function EditAccountDialog({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [confirmingDisable, setConfirmingDisable] = useState(false);
+  const isDisabled = account.status === "disabled";
   const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
 
   const roleChanged = role !== account.role;
@@ -487,6 +489,33 @@ function EditAccountDialog({
     }
   }
 
+  async function handleDisable() {
+    setConfirmingDisable(false);
+    const updated = await request<ApiAdminAccount>(
+      `/api/admin/accounts/${account.id}/disable`,
+      { method: "POST" },
+      "계정을 삭제하지 못했습니다.",
+    );
+    if (updated) {
+      onUpdated(updated);
+      onToast("계정을 삭제했습니다. '비활성' 탭에서 다시 활성화할 수 있습니다.");
+      onClose();
+    }
+  }
+
+  async function handleEnable() {
+    const updated = await request<ApiAdminAccount>(
+      `/api/admin/accounts/${account.id}/enable`,
+      { method: "POST" },
+      "계정을 다시 활성화하지 못했습니다.",
+    );
+    if (updated) {
+      onUpdated(updated);
+      onToast("계정을 다시 활성화했습니다");
+      onClose();
+    }
+  }
+
   async function handleReset() {
     setConfirmingReset(false);
     const result = await request<{ temporaryPassword: string }>(
@@ -515,7 +544,32 @@ function EditAccountDialog({
           ) : null}
         </h2>
 
-        {temporaryPassword ? (
+        {isDisabled && !temporaryPassword ? (
+          <div className="mt-4 flex flex-col gap-4">
+            {error ? (
+              <p role="alert" className={errorClass}>
+                {error}
+              </p>
+            ) : null}
+            <p className="text-sm text-zinc-600 dark:text-zinc-300">
+              삭제(비활성화)된 계정입니다
+              {account.disabledAt ? ` · ${formatDateTime(account.disabledAt)}` : ""}
+              {account.disabledByLoginId ? ` · by ${account.disabledByLoginId}` : ""}. 로그인할 수 없습니다.
+            </p>
+            <p className="text-xs text-zinc-400">
+              다시 활성화하면 기존 비밀번호로 로그인할 수 있습니다. 오래 쉬던 계정이면 활성화한 뒤 비밀번호
+              초기화를 권장합니다.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={onClose} className={secondaryButtonClass}>
+                닫기
+              </button>
+              <button type="button" onClick={handleEnable} disabled={busy} className={primaryButtonClass}>
+                다시 활성화
+              </button>
+            </div>
+          </div>
+        ) : temporaryPassword ? (
           <TemporaryPasswordPanel
             loginId={account.loginId}
             temporaryPassword={temporaryPassword}
@@ -594,7 +648,7 @@ function EditAccountDialog({
                 </div>
               ) : null}
               {isSelf ? (
-                <p className="text-xs text-zinc-400">본인 비밀번호는 상단의 &apos;비밀번호 변경&apos;에서 바꿀 수 있습니다.</p>
+                <p className="text-xs text-zinc-400">본인 비밀번호는 상단의 &apos;비밀번호 변경&apos;에서 바꿀 수 있습니다. 본인 계정은 삭제할 수 없습니다.</p>
               ) : confirmingReset ? (
                 <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/30">
                   <p className="text-sm text-red-700 dark:text-red-400">
@@ -619,6 +673,39 @@ function EditAccountDialog({
                   <p className="text-sm text-zinc-600 dark:text-zinc-300">비밀번호를 잊었다면 임시 비밀번호를 새로 발급합니다.</p>
                   <button type="button" onClick={() => setConfirmingReset(true)} className={secondaryButtonClass}>
                     비밀번호 초기화
+                  </button>
+                </div>
+              )}
+              {isSelf ? null : confirmingDisable ? (
+                <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/30">
+                  <p className="text-sm text-red-700 dark:text-red-400">
+                    <span className="font-mono font-semibold">{account.loginId}</span> 계정을 삭제합니다. 바로
+                    로그아웃되고 로그인할 수 없습니다. 기록은 남고 &apos;비활성&apos; 탭에서 다시 활성화할 수
+                    있습니다.
+                  </p>
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setConfirmingDisable(false)} className={secondaryButtonClass}>
+                      취소
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDisable}
+                      disabled={busy}
+                      className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                    >
+                      삭제
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-zinc-600 dark:text-zinc-300">더 이상 쓰지 않는 계정을 삭제합니다.</p>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingDisable(true)}
+                    className="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/30"
+                  >
+                    계정 삭제
                   </button>
                 </div>
               )}

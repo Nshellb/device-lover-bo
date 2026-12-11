@@ -40,6 +40,7 @@ const EXACT: Record<string, string> = {
   "name must be 1-50 characters": "이름은 1~50자여야 합니다.",
   "email is invalid": "이메일 형식이 올바르지 않습니다.",
   "cannot change your own role": "본인 계정의 권한은 바꿀 수 없습니다.",
+  "cannot disable your own account": "본인 계정은 삭제할 수 없습니다.",
   "at least one active owner must remain": "활성 오너가 최소 한 명은 있어야 합니다.",
   "use /api/v1/admin/me/password to change your own password":
     "본인 비밀번호는 상단의 '비밀번호 변경'에서 바꿔주세요.",

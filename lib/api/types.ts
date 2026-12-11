@@ -309,6 +309,9 @@ export type ApiAdminAccount = {
   lastLoginAt: string | null;
   createdAt: string;
   createdByLoginId: string | null;
+  /** 비활성 계정일 때만 값이 있다. */
+  disabledAt: string | null;
+  disabledByLoginId: string | null;
 };
 
 export type ApiCreateAdminAccountRequest = {

@@ -399,3 +399,19 @@ export async function unlockAdminAccount(id: string): Promise<ApiAdminAccount> {
     { method: "POST", body: {} },
   );
 }
+
+export async function disableAdminAccount(id: string): Promise<ApiAdminAccount> {
+  return apiFetch<ApiAdminAccount>(
+    `/api/v1/admin/accounts/${encodeURIComponent(id)}/disable`,
+    undefined,
+    { method: "POST", body: {} },
+  );
+}
+
+export async function enableAdminAccount(id: string): Promise<ApiAdminAccount> {
+  return apiFetch<ApiAdminAccount>(
+    `/api/v1/admin/accounts/${encodeURIComponent(id)}/enable`,
+    undefined,
+    { method: "POST", body: {} },
+  );
+}
