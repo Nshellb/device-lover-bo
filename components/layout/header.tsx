@@ -1,9 +1,32 @@
 import Image from "next/image";
+import Link from "next/link";
+import { cookies } from "next/headers";
 
-import { mockSession } from "@/lib/mock-session";
+import { LogoutButton } from "@/components/auth/logout-button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { apiMe } from "@/lib/auth/api";
+import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session";
 
-export function Header() {
+const loginAtFormatter = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+// 헤더가 실패해도 화면 전체가 깨지지 않도록 /me 실패는 빈 값으로 둔다.
+async function loadMe() {
+  const accessToken = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
+  if (!accessToken) return null;
+  const result = await apiMe(accessToken);
+  return result.ok ? result.data : null;
+}
+
+export async function Header() {
+  const me = await loadMe();
+
   return (
     <header
       data-app-header
@@ -25,16 +48,22 @@ export function Header() {
 
       <div className="flex items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400">
         <ThemeToggle />
-        <span className="font-medium text-zinc-700 dark:text-zinc-300">
-          {mockSession.accountName}
-        </span>
-        <span>로그인 {mockSession.loginAt}</span>
-        <button
-          type="button"
-          className="rounded-lg border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-600 transition-colors hover:border-zinc-400 hover:text-zinc-950 dark:border-zinc-700 dark:text-zinc-300 dark:hover:text-zinc-50"
-        >
-          로그아웃
-        </button>
+        {me && (
+          <>
+            <span className="font-medium text-zinc-700 dark:text-zinc-300">
+              {me.name}
+              <span className="ml-1 font-normal text-zinc-400">({me.loginId})</span>
+            </span>
+            <span>로그인 {loginAtFormatter.format(new Date(me.sessionStartedAt))}</span>
+            <Link
+              href="/account/password"
+              className="hover:text-zinc-950 hover:underline dark:hover:text-zinc-50"
+            >
+              비밀번호 변경
+            </Link>
+          </>
+        )}
+        <LogoutButton />
       </div>
     </header>
   );

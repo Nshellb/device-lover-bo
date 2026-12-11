@@ -1,4 +1,7 @@
+import { cookies } from "next/headers";
+
 import { toKoreanErrorMessage } from "@/lib/api/error-messages";
+import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session";
 import type {
   ApiAdminBrand,
   ApiAdminDeviceSearchField,
@@ -48,6 +51,12 @@ function buildUrl(path: string, params?: Record<string, string | undefined>): UR
   return url;
 }
 
+// proxy가 요청 직전에 AT를 갱신해 두므로 여기서는 쿠키의 AT를 그대로 싣기만 한다.
+async function authorizationHeader(): Promise<Record<string, string>> {
+  const accessToken = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
+  return accessToken ? { authorization: `Bearer ${accessToken}` } : {};
+}
+
 async function apiFetch<T>(
   path: string,
   params?: Record<string, string | undefined>,
@@ -56,18 +65,19 @@ async function apiFetch<T>(
     | { noStore: true },
 ): Promise<T> {
   const url = buildUrl(path, params);
+  const authorization = await authorizationHeader();
   const response = await fetch(
     url,
     options && "method" in options
       ? {
           method: options.method,
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", ...authorization },
           body: JSON.stringify(options.body),
           cache: "no-store",
         }
       : options && "noStore" in options
-        ? { cache: "no-store" }
-        : { next: { revalidate: REVALIDATE_SECONDS } },
+        ? { cache: "no-store", headers: authorization }
+        : { next: { revalidate: REVALIDATE_SECONDS }, headers: authorization },
   );
 
   if (!response.ok) {
@@ -80,7 +90,11 @@ async function apiFetch<T>(
 // Same error handling as apiFetch, but for a DELETE whose success response
 // (204) has no body to parse.
 async function apiDelete(path: string): Promise<void> {
-  const response = await fetch(buildUrl(path), { method: "DELETE", cache: "no-store" });
+  const response = await fetch(buildUrl(path), {
+    method: "DELETE",
+    cache: "no-store",
+    headers: await authorizationHeader(),
+  });
   if (!response.ok) {
     await throwApiRequestError(path, response);
   }
