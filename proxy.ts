@@ -29,6 +29,7 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 // 1) 변경 요청의 Origin 확인(CSRF)
 // 2) AT가 없거나 만료 임박이면 RT로 갱신 → 응답 쿠키와 이번 요청의 쿠키 둘 다 교체
 // 3) 비로그인은 로그인 화면(/api는 401), 비번 변경 강제 계정은 변경 화면으로 보낸다.
+//    단, 갱신이 API 장애로 실패했으면 로그인이 풀린 게 아니므로 503(잠시 후 다시)으로 답한다.
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isApi = pathname.startsWith("/api/");
@@ -39,6 +40,7 @@ export async function proxy(request: NextRequest) {
 
   let claims = readAccessTokenClaims(request.cookies.get(ACCESS_TOKEN_COOKIE)?.value);
   let refreshed: ApiAdminTokenResponse | null = null;
+  let refreshUnavailable = false;
 
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
   if (!isAccessTokenFresh(claims) && refreshToken) {
@@ -49,6 +51,9 @@ export async function proxy(request: NextRequest) {
       // 이번 요청을 처리할 Server Component·Route Handler도 새 AT를 읽게 한다.
       request.cookies.set(ACCESS_TOKEN_COOKIE, refreshed.accessToken);
       if (refreshed.refreshToken) request.cookies.set(REFRESH_TOKEN_COOKIE, refreshed.refreshToken);
+    } else {
+      // 401·400만 "RT가 죽었다". 그 밖(연결 실패·5xx 등)은 API 쪽 일시 문제다.
+      refreshUnavailable = result.status !== 401 && result.status !== 400;
     }
     // 실패해도 쿠키는 지우지 않는다. 동시에 나간 다른 응답이 이미 새 RT를 심었을 수 있어서,
     // 여기서 빈 쿠키를 내리면 멀쩡한 세션을 덮어쓴다. RT가 정말 죽었으면 AT가 만료되는
@@ -56,6 +61,11 @@ export async function proxy(request: NextRequest) {
   }
 
   const authenticated = claims !== null && (refreshed !== null || isAccessTokenStillValid(claims));
+  if (!authenticated && refreshUnavailable && !PUBLIC_PATHS.has(pathname)) {
+    return isApi
+      ? jsonError(503, "auth_unavailable", AUTH_UNAVAILABLE_MESSAGE, { "retry-after": "5" })
+      : unavailablePage();
+  }
   const response = route(request, pathname, search, isApi, authenticated ? claims : null);
 
   if (refreshed) writeSessionCookies(response.cookies, refreshed);
@@ -107,8 +117,24 @@ function isSameOrigin(request: NextRequest): boolean {
   }
 }
 
-function jsonError(status: number, code: string, message: string): NextResponse {
-  return NextResponse.json({ error: { code, message } }, { status });
+const AUTH_UNAVAILABLE_MESSAGE = "로그인 상태를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.";
+
+function jsonError(
+  status: number,
+  code: string,
+  message: string,
+  headers?: Record<string, string>,
+): NextResponse {
+  return NextResponse.json({ error: { code, message } }, { status, headers });
+}
+
+// 쿠키는 건드리지 않고 5초 뒤 같은 주소를 다시 연다. API가 돌아오면 그대로 이어진다.
+function unavailablePage(): NextResponse {
+  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="refresh" content="5"><title>잠시 후 다시 시도</title><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#52525b"><p>${AUTH_UNAVAILABLE_MESSAGE}<br><small>5초 뒤 자동으로 다시 시도합니다.</small></p></body></html>`;
+  return new NextResponse(html, {
+    status: 503,
+    headers: { "content-type": "text/html; charset=utf-8", "retry-after": "5", "cache-control": "no-store" },
+  });
 }
 
 export const config = {
