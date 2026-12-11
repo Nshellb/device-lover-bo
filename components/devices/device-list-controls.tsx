@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { SelectBox } from "@/components/ui/select-box";
 import type { ApiAdminDeviceSort } from "@/lib/api/types";
 
 type SortOption = { value: ApiAdminDeviceSort; label: string };
@@ -28,31 +29,22 @@ export function DeviceListControls({
     router.push(`${pathname}?${params.toString()}`);
   }
 
-  const selectClassName =
-    "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200";
-
   return (
     <div className="flex items-center gap-2">
-      <select
+      <SelectBox
         aria-label="출시일 정렬"
+        size="sm"
         value={sort}
-        onChange={(event) => updateParam("sort", event.target.value)}
-        className={selectClassName}
-      >
-        {sortOptions.map((option) => (
-          <option key={option.value} value={option.value}>{option.label}</option>
-        ))}
-      </select>
-      <select
+        onChange={(value) => updateParam("sort", value)}
+        options={sortOptions}
+      />
+      <SelectBox
         aria-label="페이지당 표시 개수"
-        value={pageSize}
-        onChange={(event) => updateParam("pageSize", event.target.value)}
-        className={selectClassName}
-      >
-        {pageSizeOptions.map((option) => (
-          <option key={option} value={option}>{option}개씩 보기</option>
-        ))}
-      </select>
+        size="sm"
+        value={String(pageSize)}
+        onChange={(value) => updateParam("pageSize", value)}
+        options={pageSizeOptions.map((option) => ({ value: String(option), label: `${option}개씩 보기` }))}
+      />
     </div>
   );
 }

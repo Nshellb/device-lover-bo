@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { ConfirmDialog, Toast } from "@/components/ui/confirm-dialog";
+import { SelectBox } from "@/components/ui/select-box";
 import type {
   ApiSoftwareVersion,
   ApiSoftwareVersionCategory,
@@ -320,20 +321,13 @@ function CategorySelect({
   hideLabel?: boolean;
 }) {
   return (
-    <label>
-      {!hideLabel ? <span className={labelClass}>분류</span> : null}
-      <select
-        className={inputClass}
-        value={value}
-        onChange={(event) => onChange(event.target.value as ApiSoftwareVersionCategory)}
-      >
-        {CATEGORIES.map((category) => (
-          <option key={category.value} value={category.value}>
-            {category.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <SelectBox
+      label="분류"
+      hideLabel={hideLabel}
+      options={CATEGORIES}
+      value={value}
+      onChange={onChange}
+    />
   );
 }
 

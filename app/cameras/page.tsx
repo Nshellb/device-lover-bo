@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { CameraTable } from "@/components/cameras/camera-table";
+import { SelectBox } from "@/components/ui/select-box";
 import { listAdminCameras } from "@/lib/api/client";
 
 export const metadata: Metadata = { title: "카메라관리" };
@@ -63,12 +64,15 @@ export default async function CamerasPage({ searchParams }: { searchParams: Prom
           시리즈
           <input key={series ?? ""} type="search" name="series" defaultValue={series ?? ""} maxLength={100} placeholder="예: NX, EOS 5D" className={inputClassName} />
         </label>
-        <label className="flex flex-col gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-          페이지당
-          <select key={pageSize} name="pageSize" defaultValue={pageSize} className={inputClassName}>
-            {PAGE_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}개씩 보기</option>)}
-          </select>
-        </label>
+        <SelectBox
+          key={pageSize}
+          label="페이지당"
+          labelClassName="mb-1.5 block text-xs text-zinc-600 dark:text-zinc-400"
+          size="lg"
+          name="pageSize"
+          defaultValue={String(pageSize)}
+          options={PAGE_SIZE_OPTIONS.map((size) => ({ value: String(size), label: `${size}개씩 보기` }))}
+        />
         <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">조회</button>
         {q || series ? <Link href="/cameras" className="px-2 py-2 text-sm text-zinc-500 hover:underline dark:text-zinc-400">초기화</Link> : null}
       </form>

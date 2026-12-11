@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 
 import { ConfirmDialog, Toast } from "@/components/ui/confirm-dialog";
+import { SelectBox } from "@/components/ui/select-box";
 import { ImagePreview } from "@/components/ui/image-preview";
 import { ThousandsInput } from "@/components/ui/thousands-input";
 import { formatThousands } from "@/lib/format-number";
@@ -125,6 +126,23 @@ const SPEAKER_TYPES = [
   { id: "mono", label: "모노" },
   { id: "stereo", label: "스테레오" },
 ];
+
+const PUBLICATION_STATUS_OPTIONS: { value: ApiPublicationStatus; label: string }[] = [
+  { value: "draft", label: "초안 (draft)" },
+  { value: "published", label: "게시됨 (published)" },
+  { value: "archived", label: "보관됨 (archived)" },
+];
+
+/** 목록에 없는 기존 저장값도 선택된 상태로 보이도록 맨 앞에 "(기존값)" 옵션을 붙인다. */
+function withLegacyOption(
+  current: string,
+  items: readonly { value: string; label: string }[],
+): { value: string; label: string }[] {
+  const options = items.map((item) => ({ value: item.value, label: item.label }));
+  return current && !options.some((option) => option.value === current)
+    ? [{ value: current, label: `${current} (기존값)` }, ...options]
+    : options;
+}
 
 function parseSpeakers(spec: { value: string; detail: string | null }): SpecFieldState {
   const type = /없음/.test(spec.value)
@@ -1096,34 +1114,22 @@ export function DeviceForm({
     <div className="flex flex-col gap-2">
       {form.materials.map((item, index) => (
         <div key={index} className="flex flex-wrap items-center gap-2">
-          <select
-            className={`${inputBaseClass} w-36`}
+          <SelectBox
+            className="w-36"
+            aria-label={`소재 ${index + 1} 부위`}
+            placeholder="부위 선택"
+            options={MATERIAL_PARTS.map((part) => ({ value: part, label: part }))}
             value={item.part}
-            onChange={(e) => setMaterial(index, { part: e.target.value })}
-          >
-            <option value="" disabled>
-              부위 선택
-            </option>
-            {MATERIAL_PARTS.map((part) => (
-              <option key={part} value={part}>
-                {part}
-              </option>
-            ))}
-          </select>
-          <select
-            className={`${inputBaseClass} w-32`}
+            onChange={(nextValue) => setMaterial(index, { part: nextValue })}
+          />
+          <SelectBox
+            className="w-32"
+            aria-label={`소재 ${index + 1} 종류`}
+            placeholder="소재 선택"
+            options={MATERIAL_TYPES.map((material) => ({ value: material, label: material }))}
             value={item.material}
-            onChange={(e) => setMaterial(index, { material: e.target.value })}
-          >
-            <option value="" disabled>
-              소재 선택
-            </option>
-            {MATERIAL_TYPES.map((material) => (
-              <option key={material} value={material}>
-                {material}
-              </option>
-            ))}
-          </select>
+            onChange={(nextValue) => setMaterial(index, { material: nextValue })}
+          />
           <input
             className={`${inputBaseClass} w-64`}
             value={item.note}
@@ -1208,20 +1214,14 @@ export function DeviceForm({
       <div className="flex flex-col gap-2">
         {entries.map((entry, index) => (
           <div key={index} className="flex flex-wrap items-center gap-2">
-            <select
-              className={`${inputBaseClass} w-56`}
+            <SelectBox
+              className="w-56"
+              aria-label={`${category === "os" ? "운영체제" : "UX"} 버전 ${index + 1}`}
+              placeholder="버전 선택"
+              options={options.map((version) => ({ value: version.id, label: version.label }))}
               value={entry.versionId}
-              onChange={(e) => update(index, { versionId: e.target.value })}
-            >
-              <option value="" disabled>
-                버전 선택
-              </option>
-              {options.map((version) => (
-                <option key={version.id} value={version.id}>
-                  {version.label}
-                </option>
-              ))}
-            </select>
+              onChange={(nextValue) => update(index, { versionId: nextValue })}
+            />
             <label className="flex shrink-0 items-center gap-1 text-xs text-zinc-600 dark:text-zinc-300">
               <input
                 type="radio"
@@ -1439,22 +1439,19 @@ export function DeviceForm({
                   </div>
                 ) : TREATMENT_KEYS.includes(kind) ? (
                   <div className="flex flex-col gap-1">
-                    <select
-                      className={`${inputBaseClass} w-28`}
+                    <SelectBox
+                      className="w-28"
+                      aria-label={label}
+                      placeholder="선택"
+                      options={TREATMENT_OPTIONS.map((option) => ({ value: option, label: option }))}
                       value={field.value}
-                      onChange={(e) =>
+                      onChange={(nextValue) =>
                         setForm({
                           ...form,
-                          specs: { ...form.specs, [key]: { ...field, value: e.target.value } },
+                          specs: { ...form.specs, [key]: { ...field, value: nextValue } },
                         })
                       }
-                    >
-                      {TREATMENT_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                    />
                     <input
                       className={inputClass}
                       value={field.detail}
@@ -1501,28 +1498,22 @@ export function DeviceForm({
                   </div>                ) : kind in CHOICE_OPTIONS ? (
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-2">
-                      <select
-                        className={`${inputBaseClass} ${kind === SIM_KEY ? "w-72" : "w-40"}`}
+                      <SelectBox
+                        className={kind === SIM_KEY ? "w-72" : "w-40"}
+                        aria-label={label}
+                        placeholder="선택"
+                        options={[...CHOICE_OPTIONS[kind], WIRED_OTHER].map((option) => ({ value: option, label: option }))}
                         value={field.parts?.[0] ?? ""}
-                        onChange={(e) =>
+                        onChange={(nextValue) =>
                           setForm({
                             ...form,
                             specs: {
                               ...form.specs,
-                              [key]: { ...field, parts: [e.target.value, field.parts?.[1] ?? ""] },
+                              [key]: { ...field, parts: [nextValue, field.parts?.[1] ?? ""] },
                             },
                           })
                         }
-                      >
-                        <option value="" disabled>
-                          선택
-                        </option>
-                        {[...CHOICE_OPTIONS[kind], WIRED_OTHER].map((option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ))}
-                      </select>
+                      />
                       {field.parts?.[0] === WIRED_OTHER ? (
                         <input
                           className={inputClass}
@@ -1555,69 +1546,27 @@ export function DeviceForm({
                 ) : kind === WIRELESS_KEY ? (
                   <div className="flex flex-col gap-2">
                     <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                      <label>
-                        <span className={labelClass}>통신 네트워크</span>
-                        <select
-                          className={inputClass}
-                          value={fieldParts[0] ?? ""}
-                          onChange={(e) => updateWirelessPart(0, e.target.value)}
-                        >
-                          <option value="" disabled>
-                            3G / 4G / 5G 선택
-                          </option>
-                          {fieldParts[0] &&
-                          !networkOptions.some((option) => option.value === fieldParts[0]) ? (
-                            <option value={fieldParts[0]}>{fieldParts[0]} (기존값)</option>
-                          ) : null}
-                          {networkOptions.map((option) => (
-                            <option key={option.id} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        <span className={labelClass}>와이파이 규격</span>
-                        <select
-                          className={inputClass}
-                          value={fieldParts[1] ?? ""}
-                          onChange={(e) => updateWirelessPart(1, e.target.value)}
-                        >
-                          <option value="" disabled>
-                            규격 선택
-                          </option>
-                          {fieldParts[1] &&
-                          !wifiOptions.some((option) => option.value === fieldParts[1]) ? (
-                            <option value={fieldParts[1]}>{fieldParts[1]} (기존값)</option>
-                          ) : null}
-                          {wifiOptions.map((option) => (
-                            <option key={option.id} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        <span className={labelClass}>블루투스 버전</span>
-                        <select
-                          className={inputClass}
-                          value={fieldParts[2] ?? ""}
-                          onChange={(e) => updateWirelessPart(2, e.target.value)}
-                        >
-                          <option value="" disabled>
-                            버전 선택
-                          </option>
-                          {fieldParts[2] &&
-                          !bluetoothOptions.some((option) => option.value === fieldParts[2]) ? (
-                            <option value={fieldParts[2]}>{fieldParts[2]} (기존값)</option>
-                          ) : null}
-                          {bluetoothOptions.map((option) => (
-                            <option key={option.id} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <SelectBox
+                        label="통신 네트워크"
+                        placeholder="3G / 4G / 5G 선택"
+                        options={withLegacyOption(fieldParts[0] ?? "", networkOptions)}
+                        value={fieldParts[0] ?? ""}
+                        onChange={(nextValue) => updateWirelessPart(0, nextValue)}
+                      />
+                      <SelectBox
+                        label="와이파이 규격"
+                        placeholder="규격 선택"
+                        options={withLegacyOption(fieldParts[1] ?? "", wifiOptions)}
+                        value={fieldParts[1] ?? ""}
+                        onChange={(nextValue) => updateWirelessPart(1, nextValue)}
+                      />
+                      <SelectBox
+                        label="블루투스 버전"
+                        placeholder="버전 선택"
+                        options={withLegacyOption(fieldParts[2] ?? "", bluetoothOptions)}
+                        value={fieldParts[2] ?? ""}
+                        onChange={(nextValue) => updateWirelessPart(2, nextValue)}
+                      />
                       {(
                         [
                           { category: "uwb", label: "UWB" },
@@ -1629,29 +1578,16 @@ export function DeviceForm({
                         );
                         const currentValue = fieldParts[capabilityIndex + 3] ?? "";
                         return (
-                        <label key={capability.category}>
-                          <span className={labelClass}>{capability.label}</span>
-                          <select
-                            className={inputClass}
-                            value={currentValue}
-                            onChange={(e) =>
-                              updateWirelessPart(capabilityIndex + 3, e.target.value)
-                            }
-                          >
-                            <option value="" disabled>
-                              지원 여부 선택
-                            </option>
-                            {currentValue &&
-                            !supportOptions.some((option) => option.value === currentValue) ? (
-                              <option value={currentValue}>{currentValue} (기존값)</option>
-                            ) : null}
-                            {supportOptions.map((option) => (
-                              <option key={option.id} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                        <SelectBox
+                          key={capability.category}
+                          label={capability.label}
+                          placeholder="지원 여부 선택"
+                          options={withLegacyOption(currentValue ?? "", supportOptions)}
+                          value={currentValue}
+                          onChange={(nextValue) =>
+                            updateWirelessPart(capabilityIndex + 3, nextValue)
+                          }
+                        />
                         );
                       })}
                     </div>
@@ -1727,45 +1663,39 @@ export function DeviceForm({
                         }
                         placeholder={kind === MEMORY_KEY ? "용량 (12, 16)" : "용량 (256, 512)"}
                       />
-                      <select
-                        className={`${inputBaseClass} w-20`}
+                      <SelectBox
+                        className="w-20"
+                        aria-label={`${label} 단위`}
+                        options={CAPACITY_UNITS[kind].map((unit) => ({ value: unit, label: unit }))}
                         value={field.parts?.[1] || DEFAULT_CAPACITY_UNIT}
-                        onChange={(e) =>
+                        onChange={(nextValue) =>
                           setForm({
                             ...form,
                             specs: {
                               ...form.specs,
-                              [key]: { ...field, parts: [field.parts?.[0] ?? "", e.target.value] },
+                              [key]: { ...field, parts: [field.parts?.[0] ?? "", nextValue] },
                             },
                           })
                         }
-                      >
-                        {CAPACITY_UNITS[kind].map((unit) => (
-                          <option key={unit} value={unit}>
-                            {unit}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        className={`${inputBaseClass} w-40`}
+                      />
+                      <SelectBox
+                        className="w-40"
+                        aria-label={`${label} 규격`}
+                        options={[
+                          { value: "", label: "규격 선택 안 함" },
+                          ...STANDARD_OPTIONS[kind].map((option) => ({ value: option, label: option })),
+                        ]}
                         value={field.parts?.[0] ?? ""}
-                        onChange={(e) =>
+                        onChange={(nextValue) =>
                           setForm({
                             ...form,
                             specs: {
                               ...form.specs,
-                              [key]: { ...field, parts: [e.target.value, field.parts?.[1] ?? ""] },
+                              [key]: { ...field, parts: [nextValue, field.parts?.[1] ?? ""] },
                             },
                           })
                         }
-                      >
-                        <option value="">규격 선택 안 함</option>
-                        {STANDARD_OPTIONS[kind].map((option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
                     <input
                       className={inputClass}
@@ -1781,27 +1711,24 @@ export function DeviceForm({
                   </div>
                 ) : kind === STYLUS_KEY ? (
                   <div className="flex flex-col gap-1">
-                    <select
-                      className={`${inputBaseClass} w-44`}
+                    <SelectBox
+                      className="w-44"
+                      aria-label={label}
+                      placeholder="선택"
+                      options={[
+                        ...(field.value && !STYLUS_OPTIONS.includes(field.value)
+                          ? [{ value: field.value, label: field.value, disabled: true }]
+                          : []),
+                        ...STYLUS_OPTIONS.map((option) => ({ value: option, label: option })),
+                      ]}
                       value={field.value}
-                      onChange={(e) =>
+                      onChange={(nextValue) =>
                         setForm({
                           ...form,
-                          specs: { ...form.specs, [key]: { ...field, value: e.target.value } },
+                          specs: { ...form.specs, [key]: { ...field, value: nextValue } },
                         })
                       }
-                    >
-                      {!STYLUS_OPTIONS.includes(field.value) ? (
-                        <option value={field.value} disabled>
-                          {field.value || "선택"}
-                        </option>
-                      ) : null}
-                      {STYLUS_OPTIONS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                    />
                     <input
                       className={inputClass}
                       value={field.detail}
@@ -1817,27 +1744,21 @@ export function DeviceForm({
                 ) : kind === SPEAKERS_KEY ? (
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-2">
-                      <select
-                        className={`${inputBaseClass} w-36`}
+                      <SelectBox
+                        className="w-36"
+                        aria-label={`${label} 종류`}
+                        placeholder="선택"
+                        options={SPEAKER_TYPES.map((type) => ({ value: type.id, label: type.label }))}
                         value={field.parts?.[0] ?? ""}
-                        onChange={(e) => {
-                          const type = e.target.value;
+                        onChange={(nextValue) => {
+                          const type = nextValue;
                           const count = type === "none" ? "" : (field.parts?.[1] ?? "");
                           setForm({
                             ...form,
                             specs: { ...form.specs, [key]: { ...field, parts: [type, count] } },
                           });
                         }}
-                      >
-                        <option value="" disabled>
-                          선택
-                        </option>
-                        {SPEAKER_TYPES.map((type) => (
-                          <option key={type.id} value={type.id}>
-                            {type.label}
-                          </option>
-                        ))}
-                      </select>
+                      />
                       <input
                         type="number"
                         min={1}
@@ -2029,22 +1950,14 @@ export function DeviceForm({
         <h2 className="mb-3 text-sm font-semibold text-zinc-950 dark:text-zinc-50">기본 정보</h2>
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2">
-            <label className={labelClass}>브랜드</label>
-            <select
-              className={inputClass}
-              value={form.brandId}
-              onChange={(e) => setForm({ ...form, brandId: e.target.value })}
+            <SelectBox
+              label="브랜드"
+              placeholder="브랜드를 선택하세요"
               required
-            >
-              <option value="" disabled>
-                브랜드를 선택하세요
-              </option>
-              {brands.map((brand) => (
-                <option key={brand.id} value={brand.id}>
-                  {brand.name} ({brand.slug})
-                </option>
-              ))}
-            </select>
+              options={brands.map((brand) => ({ value: brand.id, label: `${brand.name} (${brand.slug})` }))}
+              value={form.brandId}
+              onChange={(nextValue) => setForm({ ...form, brandId: nextValue })}
+            />
             {brands.length === 0 ? (
               <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
                 등록된 브랜드가 없습니다.{" "}
@@ -2086,18 +1999,12 @@ export function DeviceForm({
             />
           </div>
           <div>
-            <label className={labelClass}>공개 상태</label>
-            <select
-              className={inputClass}
+            <SelectBox
+              label="공개 상태"
+              options={PUBLICATION_STATUS_OPTIONS}
               value={form.publicationStatus}
-              onChange={(e) =>
-                setForm({ ...form, publicationStatus: e.target.value as ApiPublicationStatus })
-              }
-            >
-              <option value="draft">초안 (draft)</option>
-              <option value="published">게시됨 (published)</option>
-              <option value="archived">보관됨 (archived)</option>
-            </select>
+              onChange={(publicationStatus) => setForm({ ...form, publicationStatus })}
+            />
           </div>
           <div>
             <label className={labelClass}>대표 구성 (variant)</label>
@@ -2161,20 +2068,22 @@ export function DeviceForm({
               }
               placeholder="모델 번호 또는 별칭 (예: SM-S921)"
             />
-            <select
-              className={`${inputBaseClass} w-48`}
+            <SelectBox
+              className="w-48"
+              aria-label={`별칭 ${index + 1} 종류`}
+              options={[
+                { value: "model_number", label: "모델 번호" },
+                { value: "hardware_identifier", label: "하드웨어 식별자" },
+                { value: "alias", label: "별칭" },
+              ]}
               value={alias.kind}
-              onChange={(e) =>
+              onChange={(nextValue) =>
                 setForm({
                   ...form,
-                  aliases: form.aliases.map((a, i) => (i === index ? { ...a, kind: e.target.value } : a)),
+                  aliases: form.aliases.map((a, i) => (i === index ? { ...a, kind: nextValue } : a)),
                 })
               }
-            >
-              <option value="model_number">모델 번호</option>
-              <option value="hardware_identifier">하드웨어 식별자</option>
-              <option value="alias">별칭</option>
-            </select>
+            />
           </div>
         )}
       />

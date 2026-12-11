@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { ConfirmDialog, Toast } from "@/components/ui/confirm-dialog";
+import { SelectBox } from "@/components/ui/select-box";
 import type { ApiAdminBrand, ApiCamera, ApiCameraWriteRequest } from "@/lib/api/types";
 
 type FormState = {
@@ -264,22 +265,14 @@ export function CameraForm({
         <h2 className="mb-3 text-sm font-semibold text-zinc-950 dark:text-zinc-50">기본 정보</h2>
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2">
-            <label className={labelClass}>브랜드</label>
-            <select
-              className={inputClass}
-              value={form.brandId}
-              onChange={(e) => setForm({ ...form, brandId: e.target.value })}
+            <SelectBox
+              label="브랜드"
+              placeholder="브랜드를 선택하세요"
               required
-            >
-              <option value="" disabled>
-                브랜드를 선택하세요
-              </option>
-              {brands.map((brand) => (
-                <option key={brand.id} value={brand.id}>
-                  {brand.name} ({brand.slug})
-                </option>
-              ))}
-            </select>
+              value={form.brandId}
+              onChange={(brandId) => setForm({ ...form, brandId })}
+              options={brands.map((brand) => ({ value: brand.id, label: `${brand.name} (${brand.slug})` }))}
+            />
             {brands.length === 0 ? (
               <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
                 등록된 브랜드가 없습니다.{" "}
@@ -331,32 +324,20 @@ export function CameraForm({
             />
           </div>
           <div>
-            <label className={labelClass}>카메라 타입</label>
-            <select
-              className={inputClass}
+            <SelectBox
+              label="카메라 타입"
               value={form.cameraType}
-              onChange={(e) => setForm({ ...form, cameraType: e.target.value })}
-            >
-              {CAMERA_TYPE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              onChange={(cameraType) => setForm({ ...form, cameraType })}
+              options={CAMERA_TYPE_OPTIONS}
+            />
           </div>
           <div>
-            <label className={labelClass}>센서 포맷</label>
-            <select
-              className={inputClass}
+            <SelectBox
+              label="센서 포맷"
               value={form.sensorFormat}
-              onChange={(e) => setForm({ ...form, sensorFormat: e.target.value })}
-            >
-              {SENSOR_FORMAT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              onChange={(sensorFormat) => setForm({ ...form, sensorFormat })}
+              options={SENSOR_FORMAT_OPTIONS}
+            />
           </div>
         </div>
       </section>

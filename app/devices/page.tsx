@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { DeviceListControls } from "@/components/devices/device-list-controls";
 import { DeviceTable } from "@/components/devices/device-table";
+import { SelectBox } from "@/components/ui/select-box";
 import { listAdminDeviceBrands, listAdminDevices } from "@/lib/api/client";
 import type {
   ApiAdminDeviceSearchField,
@@ -14,6 +15,7 @@ import type {
 export const metadata: Metadata = { title: "스마트폰 관리" };
 
 const PAGE_SIZE_OPTIONS = [10, 30, 50, 100];
+const filterLabelClassName = "mb-1.5 block text-xs text-zinc-600 dark:text-zinc-400";
 const PUBLICATION_STATUS_OPTIONS: { value: ApiPublicationStatus; label: string }[] = [
   { value: "draft", label: "초안" },
   { value: "published", label: "게시됨" },
@@ -117,38 +119,35 @@ export default async function DevicesPage({
         <input type="hidden" name="sort" value={sort} />
         <input type="hidden" name="pageSize" value={pageSize} />
 
-        <label className="flex flex-col gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-          브랜드
-          <select name="brand" defaultValue={brand ?? ""} className={inputClassName}>
-            <option value="">전체 브랜드</option>
-            {brands.map((option) => (
-              <option key={option.slug} value={option.slug}>{option.name}</option>
-            ))}
-          </select>
-        </label>
+        <SelectBox
+          label="브랜드"
+          labelClassName={filterLabelClassName}
+          size="lg"
+          name="brand"
+          defaultValue={brand ?? ""}
+          options={[
+            { value: "", label: "전체 브랜드" },
+            ...brands.map((option) => ({ value: option.slug, label: option.name })),
+          ]}
+        />
 
-        <label className="flex flex-col gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-          게시 상태
-          <select
-            name="publicationStatus"
-            defaultValue={publicationStatus ?? ""}
-            className={inputClassName}
-          >
-            <option value="">전체 상태</option>
-            {PUBLICATION_STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </label>
+        <SelectBox
+          label="게시 상태"
+          labelClassName={filterLabelClassName}
+          size="lg"
+          name="publicationStatus"
+          defaultValue={publicationStatus ?? ""}
+          options={[{ value: "", label: "전체 상태" }, ...PUBLICATION_STATUS_OPTIONS]}
+        />
 
-        <label className="flex flex-col gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-          검색 기준
-          <select name="searchField" defaultValue={searchField} className={inputClassName}>
-            {SEARCH_FIELD_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </label>
+        <SelectBox
+          label="검색 기준"
+          labelClassName={filterLabelClassName}
+          size="lg"
+          name="searchField"
+          defaultValue={searchField}
+          options={SEARCH_FIELD_OPTIONS}
+        />
 
         <label className="flex flex-col gap-1.5 text-xs text-zinc-600 dark:text-zinc-400">
           검색어
