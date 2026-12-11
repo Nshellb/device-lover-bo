@@ -21,6 +21,7 @@ const PASSWORD_CHANGE_ALLOWED = new Set([
   PASSWORD_CHANGE_PATH,
   "/api/auth/password",
   "/api/auth/logout",
+  "/api/auth/session",
 ]);
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 

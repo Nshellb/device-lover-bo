@@ -8,11 +8,13 @@ import { apiMe } from "@/lib/auth/api";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format-date-time";
 
-// 헤더가 실패해도 화면 전체가 깨지지 않도록 /me 실패는 빈 값으로 둔다.
+// API 장애 등으로 /me가 실패하면 헤더만 빈 값으로 둔다. 단 401은 세션이 폐기된 것이라
+// 던져서 error.tsx가 세션을 확인하고 로그인 화면으로 보내게 한다(API를 안 부르는 화면 대비).
 async function loadMe() {
   const accessToken = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
   if (!accessToken) return null;
   const result = await apiMe(accessToken);
+  if (!result.ok && result.status === 401) throw new Error("admin session is no longer valid");
   return result.ok ? result.data : null;
 }
 
