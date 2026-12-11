@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV_GROUPS = [
-  { title: "계정 관리", items: [{ href: "/accounts", label: "BO 계정 관리" }] },
+  { title: "계정 관리", ownerOnly: true, items: [{ href: "/accounts", label: "BO 계정 관리" }] },
   {
     title: "기기 관리",
     items: [
@@ -20,8 +20,9 @@ const NAV_GROUPS = [
   },
 ];
 
-export function Sidebar() {
+export function Sidebar({ isOwner }: { isOwner: boolean }) {
   const pathname = usePathname();
+  const groups = NAV_GROUPS.filter((group) => !("ownerOnly" in group) || isOwner);
 
   return (
     <nav
@@ -29,7 +30,7 @@ export function Sidebar() {
       className="w-56 shrink-0 border-r border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950"
     >
       <div className="flex flex-col gap-4">
-        {NAV_GROUPS.map((group) => (
+        {groups.map((group) => (
           <div key={group.title}>
             <p className="px-3 pb-1 text-xs font-semibold tracking-wide text-zinc-400 dark:text-zinc-500">
               {group.title}

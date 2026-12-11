@@ -292,3 +292,34 @@ export type ApiErrorEnvelope = {
     message: string;
   };
 };
+
+export type ApiAdminRole = "owner" | "editor";
+export type ApiAdminAccountStatus = "active" | "disabled";
+
+export type ApiAdminAccount = {
+  id: string;
+  loginId: string;
+  name: string;
+  email: string | null;
+  role: ApiAdminRole;
+  status: ApiAdminAccountStatus;
+  mustChangePassword: boolean;
+  /** 지금 잠겨 있을 때만 값이 있다. */
+  lockedUntil: string | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+  createdByLoginId: string | null;
+};
+
+export type ApiCreateAdminAccountRequest = {
+  loginId: string;
+  name: string;
+  email?: string | null;
+  role: ApiAdminRole;
+};
+
+export type ApiCreatedAdminAccount = {
+  account: ApiAdminAccount;
+  /** 이 응답에서만 볼 수 있다. */
+  temporaryPassword: string;
+};

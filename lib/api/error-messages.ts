@@ -35,6 +35,10 @@ const EXACT: Record<string, string> = {
   "password must combine at least 2 of letters, digits, and special characters":
     "비밀번호는 영문, 숫자, 특수문자 중 2종류 이상을 조합해야 합니다.",
   "permission denied": "이 작업을 할 권한이 없습니다.",
+  "loginId must be 4-32 lowercase letters or digits": "아이디는 영문 소문자·숫자 4~32자여야 합니다.",
+  "loginId already exists": "이미 사용 중인 아이디입니다.",
+  "name must be 1-50 characters": "이름은 1~50자여야 합니다.",
+  "email is invalid": "이메일 형식이 올바르지 않습니다.",
   "password change required": "비밀번호를 먼저 변경해야 합니다.",
   "internal server error": "서버 내부 오류가 발생했습니다.",
   "category must be smartphone": "카테고리는 스마트폰이어야 합니다.",

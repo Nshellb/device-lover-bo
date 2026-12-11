@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { toKoreanErrorMessage } from "@/lib/api/error-messages";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session";
 import type {
+  ApiAdminAccount,
   ApiAdminBrand,
   ApiAdminDeviceSearchField,
   ApiAdminDeviceSort,
@@ -12,6 +13,8 @@ import type {
   ApiCameraSeries,
   ApiCameraWriteRequest,
   ApiCatalogBrand,
+  ApiCreateAdminAccountRequest,
+  ApiCreatedAdminAccount,
   ApiDeviceDetail,
   ApiDeviceListResponse,
   ApiDeviceWriteRequest,
@@ -351,6 +354,20 @@ export async function createCamera(payload: ApiCameraWriteRequest): Promise<ApiC
 export async function updateCamera(id: string, payload: ApiCameraWriteRequest): Promise<ApiCamera> {
   return apiFetch<ApiCamera>(`/api/v1/cameras/by-id/${encodeURIComponent(id)}`, undefined, {
     method: "PUT",
+    body: payload,
+  });
+}
+
+// BO 계정 관리(owner 전용). editor 토큰이면 API가 403을 준다.
+export async function listAdminAccounts(): Promise<ApiAdminAccount[]> {
+  return apiFetch<ApiAdminAccount[]>("/api/v1/admin/accounts", undefined, { noStore: true });
+}
+
+export async function createAdminAccount(
+  payload: ApiCreateAdminAccountRequest,
+): Promise<ApiCreatedAdminAccount> {
+  return apiFetch<ApiCreatedAdminAccount>("/api/v1/admin/accounts", undefined, {
+    method: "POST",
     body: payload,
   });
 }

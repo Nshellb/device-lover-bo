@@ -6,15 +6,7 @@ import { LogoutButton } from "@/components/auth/logout-button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { apiMe } from "@/lib/auth/api";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session";
-
-const loginAtFormatter = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Asia/Seoul",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+import { formatDateTime } from "@/lib/format-date-time";
 
 // 헤더가 실패해도 화면 전체가 깨지지 않도록 /me 실패는 빈 값으로 둔다.
 async function loadMe() {
@@ -54,7 +46,7 @@ export async function Header() {
               {me.name}
               <span className="ml-1 font-normal text-zinc-400">({me.loginId})</span>
             </span>
-            <span>로그인 {loginAtFormatter.format(new Date(me.sessionStartedAt))}</span>
+            <span>로그인 {formatDateTime(me.sessionStartedAt)}</span>
             <Link
               href="/account/password"
               className="hover:text-zinc-950 hover:underline dark:hover:text-zinc-50"
