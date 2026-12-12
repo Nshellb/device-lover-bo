@@ -24,7 +24,6 @@ import type {
 // forwarding the session cookie's AT. Client components call the API directly with
 // lib/api/browser.ts (API_BASE_URL here vs NEXT_PUBLIC_API_BASE_URL there).
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:4040";
-const REVALIDATE_SECONDS = 30;
 
 export class ApiRequestError extends Error {
   status: number;
@@ -54,20 +53,13 @@ async function authorizationHeader(): Promise<Record<string, string>> {
   return accessToken ? { authorization: `Bearer ${accessToken}` } : {};
 }
 
-async function apiFetch<T>(
-  path: string,
-  params?: Record<string, string | undefined>,
-  options?: { noStore: true },
-): Promise<T> {
+// 관리자 조회는 캐시하지 않는다(Next fetch 캐시 포함). 방금 저장한 내용이 바로 보여야 하고,
+// API도 관리자 응답에 Cache-Control: no-store를 준다(device-lover-api/docs/caching.md).
+async function apiFetch<T>(path: string, params?: Record<string, string | undefined>): Promise<T> {
   const url = buildUrl(path, params);
   const authorization = await authorizationHeader();
   // 조회만 한다. 변경은 브라우저가 API를 직접 부른다(감사 기록의 IP·UA도 브라우저 것).
-  const response = await fetch(
-    url,
-    options?.noStore
-      ? { cache: "no-store", headers: authorization }
-      : { next: { revalidate: REVALIDATE_SECONDS }, headers: authorization },
-  );
+  const response = await fetch(url, { cache: "no-store", headers: authorization });
 
   if (!response.ok) {
     await throwApiRequestError(path, response);
@@ -94,8 +86,7 @@ async function throwApiRequestError(path: string, response: Response): Promise<n
 
 // Admin reads bypass the public "is this ready to show?" gate, so drafts and
 // archived devices are visible too — device-lover-web's endpoints never show
-// these. They also skip the response cache: an admin who just saved a change
-// expects to see it immediately, not up to REVALIDATE_SECONDS later.
+// these. Like every read here they skip the response cache (see apiFetch).
 export async function listAdminDevices(
   params: {
     q?: string;
@@ -118,16 +109,11 @@ export async function listAdminDevices(
       page: params.page?.toString(),
       page_size: params.pageSize?.toString(),
     },
-    { noStore: true },
   );
 }
 
 export async function listAdminDeviceBrands(): Promise<ApiCatalogBrand[]> {
-  return apiFetch<ApiCatalogBrand[]>(
-    "/api/v1/admin/device-brands",
-    undefined,
-    { noStore: true },
-  );
+  return apiFetch<ApiCatalogBrand[]>("/api/v1/admin/device-brands");
 }
 
 export async function listAdminCameras(
@@ -141,17 +127,12 @@ export async function listAdminCameras(
       page: params.page?.toString(),
       page_size: params.pageSize?.toString(),
     },
-    { noStore: true },
   );
 }
 
 export async function getAdminDeviceById(id: string): Promise<ApiDeviceDetail | null> {
   try {
-    return await apiFetch<ApiDeviceDetail>(
-      `/api/v1/devices/by-id/${encodeURIComponent(id)}`,
-      undefined,
-      { noStore: true },
-    );
+    return await apiFetch<ApiDeviceDetail>(`/api/v1/devices/by-id/${encodeURIComponent(id)}`);
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 404) return null;
     throw error;
@@ -163,11 +144,7 @@ export async function getAdminDeviceById(id: string): Promise<ApiDeviceDetail | 
 // find drafts and archived devices.
 export async function getAdminDeviceBySlug(slug: string): Promise<ApiDeviceDetail | null> {
   try {
-    return await apiFetch<ApiDeviceDetail>(
-      `/api/v1/devices/by-slug/${encodeURIComponent(slug)}`,
-      undefined,
-      { noStore: true },
-    );
+    return await apiFetch<ApiDeviceDetail>(`/api/v1/devices/by-slug/${encodeURIComponent(slug)}`);
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 404) return null;
     throw error;
@@ -186,32 +163,20 @@ export async function getAdminDeviceByIdOrSlug(value: string): Promise<ApiDevice
 // returns brands that already have a smartphone) — for the brand management
 // page and the device/camera form's brand dropdown.
 export async function listAdminBrands(): Promise<ApiAdminBrand[]> {
-  return apiFetch<ApiAdminBrand[]>("/api/v1/brands", undefined, { noStore: true });
+  return apiFetch<ApiAdminBrand[]>("/api/v1/brands");
 }
 
 export async function listWirelessTechnologies(): Promise<ApiWirelessTechnology[]> {
-  return apiFetch<ApiWirelessTechnology[]>(
-    "/api/v1/wireless-technologies",
-    undefined,
-    { noStore: true },
-  );
+  return apiFetch<ApiWirelessTechnology[]>("/api/v1/wireless-technologies");
 }
 
 export async function listSoftwareVersions(): Promise<ApiSoftwareVersion[]> {
-  return apiFetch<ApiSoftwareVersion[]>(
-    "/api/v1/software-versions",
-    undefined,
-    { noStore: true },
-  );
+  return apiFetch<ApiSoftwareVersion[]>("/api/v1/software-versions");
 }
 
 export async function getAdminCameraById(id: string): Promise<ApiCamera | null> {
   try {
-    return await apiFetch<ApiCamera>(
-      `/api/v1/cameras/by-id/${encodeURIComponent(id)}`,
-      undefined,
-      { noStore: true },
-    );
+    return await apiFetch<ApiCamera>(`/api/v1/cameras/by-id/${encodeURIComponent(id)}`);
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 404) return null;
     throw error;
@@ -220,7 +185,7 @@ export async function getAdminCameraById(id: string): Promise<ApiCamera | null> 
 
 // BO 계정 관리(owner 전용). editor 토큰이면 API가 403을 준다.
 export async function listAdminAccounts(): Promise<ApiAdminAccount[]> {
-  return apiFetch<ApiAdminAccount[]>("/api/v1/admin/accounts", undefined, { noStore: true });
+  return apiFetch<ApiAdminAccount[]>("/api/v1/admin/accounts");
 }
 
 export const AUDIT_PAGE_SIZE = 50;
@@ -232,7 +197,6 @@ export async function listAdminAuditEvents(params: {
   return apiFetch<ApiAdminAuditEvent[]>(
     "/api/v1/admin/audit-events",
     { targetId: params.targetId, before: params.before, limit: String(AUDIT_PAGE_SIZE) },
-    { noStore: true },
   );
 }
 
@@ -248,5 +212,5 @@ export type ApiAdminMe = {
 };
 
 export async function getMe(): Promise<ApiAdminMe> {
-  return apiFetch<ApiAdminMe>("/api/v1/admin/me", undefined, { noStore: true });
+  return apiFetch<ApiAdminMe>("/api/v1/admin/me");
 }
