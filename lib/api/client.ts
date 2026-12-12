@@ -47,6 +47,12 @@ function buildUrl(path: string, params?: Record<string, string | undefined>): UR
   return url;
 }
 
+// 서버 렌더링 요청은 BO 서버 IP 하나로 모이므로 API의 IP별 요청 수 제한에서 빠지도록
+// 내부 키를 싣는다(API의 INTERNAL_API_KEY와 같은 값, 서버 전용 — NEXT_PUBLIC_ 금지).
+const INTERNAL_HEADERS: Record<string, string> = process.env.INTERNAL_API_KEY
+  ? { "x-internal-key": process.env.INTERNAL_API_KEY }
+  : {};
+
 // proxy가 만료 임박 AT를 API refresh로 먼저 갱신시키므로 여기서는 쿠키의 AT를 그대로 싣기만 한다.
 async function authorizationHeader(): Promise<Record<string, string>> {
   const accessToken = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
@@ -59,7 +65,10 @@ async function apiFetch<T>(path: string, params?: Record<string, string | undefi
   const url = buildUrl(path, params);
   const authorization = await authorizationHeader();
   // 조회만 한다. 변경은 브라우저가 API를 직접 부른다(감사 기록의 IP·UA도 브라우저 것).
-  const response = await fetch(url, { cache: "no-store", headers: authorization });
+  const response = await fetch(url, {
+    cache: "no-store",
+    headers: { ...INTERNAL_HEADERS, ...authorization },
+  });
 
   if (!response.ok) {
     await throwApiRequestError(path, response);
