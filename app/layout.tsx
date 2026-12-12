@@ -30,6 +30,13 @@ export const metadata: Metadata = {
     template: "%s | Device Lover BO",
   },
   description: "Device Lover 운영 관리 콘솔",
+  // 검색 노출 금지(헤더 X-Robots-Tag와 같은 뜻, lib/robots.ts)
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: { index: false, follow: false, noimageindex: true },
+  },
   icons: {
     icon: "/device-lover-logo.svg",
     shortcut: "/device-lover-logo.svg",
