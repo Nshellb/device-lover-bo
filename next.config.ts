@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 import { NO_INDEX_HEADER, NO_INDEX_VALUE } from "./lib/robots";
 
 const nextConfig: NextConfig = {
+  // 응답에 X-Powered-By: Next.js를 싣지 않는다.
+  poweredByHeader: false,
   // proxy matcher에서 빠지는 정적 파일·이미지까지 포함해 모든 경로에 noindex.
   async headers() {
     return [
