@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/api/browser";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
@@ -982,7 +983,7 @@ export function DeviceForm({
       // the race where someone renames the brand's slug while this form is
       // open, which would otherwise make the stale slug upsert into a new,
       // duplicate brand row instead of updating the intended one.
-      const brandResponse = await fetch(`/api/admin/brands/${form.brandId}`);
+      const brandResponse = await adminFetch(`/api/v1/brands/${form.brandId}`);
       if (!brandResponse.ok) {
         setError("선택한 브랜드를 찾을 수 없습니다. 새로고침 후 다시 시도해주세요.");
         setSubmitting(false);
@@ -995,8 +996,8 @@ export function DeviceForm({
         brandName: brand.name,
       };
 
-      const response = await fetch(
-        mode === "create" ? "/api/admin/devices" : `/api/admin/devices/${device!.id}`,
+      const response = await adminFetch(
+        mode === "create" ? "/api/v1/devices" : `/api/v1/devices/by-id/${device!.id}`,
         {
           method: mode === "create" ? "POST" : "PUT",
           headers: { "content-type": "application/json" },

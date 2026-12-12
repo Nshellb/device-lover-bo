@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/api/browser";
 import { useState } from "react";
 
 import { ConfirmDialog, Toast } from "@/components/ui/confirm-dialog";
@@ -81,7 +82,7 @@ export function WirelessTechnologyManager({
     }
     setAdding(true);
     try {
-      const response = await fetch("/api/admin/wireless-technologies", {
+      const response = await adminFetch("/api/v1/wireless-technologies", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(newInput),
@@ -123,7 +124,7 @@ export function WirelessTechnologyManager({
     }
     setSaving(true);
     try {
-      const response = await fetch(`/api/admin/wireless-technologies/${editingId}`, {
+      const response = await adminFetch(`/api/v1/wireless-technologies/${editingId}`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(editInput),
@@ -152,7 +153,7 @@ export function WirelessTechnologyManager({
     setDeletingItem(null);
     setDeleting(true);
     try {
-      const response = await fetch(`/api/admin/wireless-technologies/${item.id}`, {
+      const response = await adminFetch(`/api/v1/wireless-technologies/${item.id}`, {
         method: "DELETE",
       });
       if (!response.ok) {

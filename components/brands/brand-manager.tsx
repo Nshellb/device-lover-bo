@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/api/browser";
 import { useState } from "react";
 
 import { ConfirmDialog, Toast } from "@/components/ui/confirm-dialog";
@@ -46,7 +47,7 @@ export function BrandManager({ initialBrands }: { initialBrands: ApiAdminBrand[]
     }
     setAdding(true);
     try {
-      const response = await fetch("/api/admin/brands", {
+      const response = await adminFetch("/api/v1/brands", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ slug: newSlug, name: newName }),
@@ -83,7 +84,7 @@ export function BrandManager({ initialBrands }: { initialBrands: ApiAdminBrand[]
     }
     setSaving(true);
     try {
-      const response = await fetch(`/api/admin/brands/${editingId}`, {
+      const response = await adminFetch(`/api/v1/brands/${editingId}`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ slug: editSlug, name: editName }),
@@ -110,7 +111,7 @@ export function BrandManager({ initialBrands }: { initialBrands: ApiAdminBrand[]
     setDeletingBrand(null);
     setDeleting(true);
     try {
-      const response = await fetch(`/api/admin/brands/${brand.id}`, { method: "DELETE" });
+      const response = await adminFetch(`/api/v1/brands/${brand.id}`, { method: "DELETE" });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
         setError(body?.error?.message ?? "브랜드를 삭제하지 못했습니다.");

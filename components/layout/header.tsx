@@ -1,21 +1,20 @@
 import Image from "next/image";
 import Link from "next/link";
-import { cookies } from "next/headers";
 
 import { LogoutButton } from "@/components/auth/logout-button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
-import { apiMe } from "@/lib/auth/api";
-import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session";
+import { ApiRequestError, getMe } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format-date-time";
 
-// API 장애 등으로 /me가 실패하면 헤더만 빈 값으로 둔다. 단 401은 세션이 폐기된 것이라
-// 던져서 error.tsx가 세션을 확인하고 로그인 화면으로 보내게 한다(API를 안 부르는 화면 대비).
+// API 장애면 헤더만 비워 둔다. 401(세션 폐기)은 던져서 error.tsx가 refresh를 시도하고,
+// 안 되면 로그인 화면으로 보내게 한다.
 async function loadMe() {
-  const accessToken = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
-  if (!accessToken) return null;
-  const result = await apiMe(accessToken);
-  if (!result.ok && result.status === 401) throw new Error("admin session is no longer valid");
-  return result.ok ? result.data : null;
+  try {
+    return await getMe();
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 401) throw error;
+    return null;
+  }
 }
 
 export async function Header() {

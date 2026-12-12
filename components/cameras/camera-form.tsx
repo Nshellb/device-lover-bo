@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/api/browser";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -202,7 +203,7 @@ export function CameraForm({
 
     setSubmitting(true);
     try {
-      const brandResponse = await fetch(`/api/admin/brands/${form.brandId}`);
+      const brandResponse = await adminFetch(`/api/v1/brands/${form.brandId}`);
       if (!brandResponse.ok) {
         setError("선택한 브랜드를 찾을 수 없습니다. 새로고침 후 다시 시도해주세요.");
         setSubmitting(false);
@@ -215,8 +216,8 @@ export function CameraForm({
         brandName: brand.name,
       };
 
-      const response = await fetch(
-        mode === "create" ? "/api/admin/cameras" : `/api/admin/cameras/${camera!.id}`,
+      const response = await adminFetch(
+        mode === "create" ? "/api/v1/cameras" : `/api/v1/cameras/by-id/${camera!.id}`,
         {
           method: mode === "create" ? "POST" : "PUT",
           headers: { "content-type": "application/json" },

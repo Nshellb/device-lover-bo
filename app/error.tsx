@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { LOGIN_PATH } from "@/lib/auth/session";
+import { adminFetch } from "@/lib/api/browser";
 
 export default function Error({
   error,
@@ -18,14 +18,10 @@ export default function Error({
   useEffect(() => {
     console.error(error);
     let cancelled = false;
-    fetch("/api/auth/session", { cache: "no-store" })
+    // 401이면 adminFetch가 refresh를 시도하고, 안 되면 로그인 화면으로 보낸다.
+    adminFetch("/api/v1/admin/me")
       .then((response) => {
-        if (cancelled) return;
-        if (response.status === 401) {
-          const next = `${window.location.pathname}${window.location.search}`;
-          window.location.assign(`${LOGIN_PATH}?next=${encodeURIComponent(next)}`);
-          return;
-        }
+        if (cancelled || response.status === 401) return;
         setChecking(false);
       })
       .catch(() => {

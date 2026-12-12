@@ -8,6 +8,7 @@ import {
   authLabelClass,
   authSubmitClass,
 } from "@/components/auth/form-styles";
+import { adminFetch, jsonInit, refreshSession } from "@/lib/api/browser";
 
 // API(device-lover-api src/admin_auth/password.rs)와 같은 규칙. 최종 검증은 API가 한다.
 const MIN_LENGTH = 10;
@@ -40,11 +41,10 @@ export function ChangePasswordForm() {
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/auth/password", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
+      const response = await adminFetch(
+        "/api/v1/admin/me/password",
+        jsonInit("POST", { currentPassword, newPassword }),
+      );
 
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as
@@ -54,7 +54,9 @@ export function ChangePasswordForm() {
         return;
       }
 
-      // 다른 기기의 로그인은 API가 모두 종료시켰다. 현재 세션은 유지된다.
+      // 다른 기기의 로그인은 API가 모두 종료시켰다. 현재 세션은 유지되지만 AT에는 아직
+      // "변경 필요" 표시가 남아 있어 바로 갱신한다.
+      await refreshSession();
       window.location.assign("/");
     } catch {
       setError("서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.");

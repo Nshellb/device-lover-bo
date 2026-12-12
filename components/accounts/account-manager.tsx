@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/api/browser";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -245,7 +246,7 @@ function CreateAccountDialog({
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/admin/accounts", {
+      const response = await adminFetch("/api/v1/admin/accounts", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -441,7 +442,7 @@ function EditAccountDialog({
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(url, init);
+      const response = await adminFetch(url, init);
       const body = await response.json().catch(() => null);
       if (!response.ok) {
         setError(body?.error?.message ?? fallback);
@@ -463,7 +464,7 @@ function EditAccountDialog({
       return;
     }
     const updated = await request<ApiAdminAccount>(
-      `/api/admin/accounts/${account.id}`,
+      `/api/v1/admin/accounts/${account.id}`,
       {
         method: "PATCH",
         headers: { "content-type": "application/json" },
@@ -480,7 +481,7 @@ function EditAccountDialog({
 
   async function handleUnlock() {
     const updated = await request<ApiAdminAccount>(
-      `/api/admin/accounts/${account.id}/unlock`,
+      `/api/v1/admin/accounts/${account.id}/unlock`,
       { method: "POST" },
       "잠금을 해제하지 못했습니다.",
     );
@@ -493,7 +494,7 @@ function EditAccountDialog({
   async function handleDisable() {
     setConfirmingDisable(false);
     const updated = await request<ApiAdminAccount>(
-      `/api/admin/accounts/${account.id}/disable`,
+      `/api/v1/admin/accounts/${account.id}/disable`,
       { method: "POST" },
       "계정을 삭제하지 못했습니다.",
     );
@@ -506,7 +507,7 @@ function EditAccountDialog({
 
   async function handleEnable() {
     const updated = await request<ApiAdminAccount>(
-      `/api/admin/accounts/${account.id}/enable`,
+      `/api/v1/admin/accounts/${account.id}/enable`,
       { method: "POST" },
       "계정을 다시 활성화하지 못했습니다.",
     );
@@ -520,7 +521,7 @@ function EditAccountDialog({
   async function handleReset() {
     setConfirmingReset(false);
     const result = await request<{ temporaryPassword: string }>(
-      `/api/admin/accounts/${account.id}/reset-password`,
+      `/api/v1/admin/accounts/${account.id}/reset-password`,
       { method: "POST" },
       "비밀번호를 초기화하지 못했습니다.",
     );

@@ -8,8 +8,16 @@ import {
   authLabelClass,
   authSubmitClass,
 } from "@/components/auth/form-styles";
+import { adminFetch, jsonInit } from "@/lib/api/browser";
+import { PASSWORD_CHANGE_PATH } from "@/lib/auth/session";
 
-const PASSWORD_CHANGE_PATH = "/account/password";
+const LOGIN_ERROR_MESSAGES: Record<string, string> = {
+  unauthorized: "아이디 또는 비밀번호가 올바르지 않습니다.",
+  account_locked:
+    "로그인 실패가 많아 계정이 15분간 잠겼습니다. 잠시 후 다시 시도하거나 관리자에게 잠금 해제를 요청해주세요.",
+  too_many_attempts: "로그인 시도가 너무 많습니다. 15분쯤 뒤에 다시 시도해주세요.",
+  forbidden: "허용되지 않은 주소에서의 로그인입니다. 관리자에게 문의해주세요.",
+};
 
 export function LoginForm({ nextPath }: { nextPath: string }) {
   const [loginId, setLoginId] = useState("");
@@ -22,18 +30,25 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
     setSubmitting(true);
     setError(null);
 
+    if (!loginId.trim() || !password) {
+      setError("아이디와 비밀번호를 입력해주세요.");
+      setSubmitting(false);
+      return;
+    }
+
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ loginId, password }),
-      });
+      // API가 세션 쿠키(httpOnly)를 직접 심는다.
+      const response = await adminFetch(
+        "/api/v1/admin/auth/login",
+        jsonInit("POST", { loginId, password }),
+      );
       const body = (await response.json().catch(() => null)) as
-        | { mustChangePassword?: boolean; error?: { message?: string } }
+        | { mustChangePassword?: boolean; error?: { code?: string; message?: string } }
         | null;
 
       if (!response.ok) {
-        setError(body?.error?.message ?? "로그인하지 못했습니다.");
+        const code = body?.error?.code ?? "";
+        setError(LOGIN_ERROR_MESSAGES[code] ?? body?.error?.message ?? "로그인하지 못했습니다.");
         setPassword("");
         return;
       }

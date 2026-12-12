@@ -1,69 +1,13 @@
-// BO 세션 쿠키. 브라우저 JS는 토큰에 접근하지 못하고(httpOnly), 이 앱의 서버
-// (proxy, Route Handler, Server Component)만 읽어 API에 Bearer로 전달한다.
-//
-// SameSite는 Strict가 아니라 Lax다. Strict면 슬랙·메일 링크로 들어올 때 첫 요청에
-// 쿠키가 빠져 로그인 화면으로 튕긴다. 쿠키를 싣는 변경 요청(POST 등)은 Lax에서도
-// 교차 사이트로 전송되지 않고, proxy가 Origin까지 확인한다.
+// BO 세션 쿠키. API가 로그인·refresh 때 httpOnly로 심는다(BO·API 공통 상위 도메인).
+// 브라우저 JS는 토큰에 접근하지 못하고, 브라우저 요청에는 credentials로 자동으로 실린다.
+// 이 앱의 서버(proxy, Server Component)는 읽기만 한다: 서버 렌더링용 API 호출에 Bearer로
+// 싣고, AT의 exp·mcp로 화면을 고른다. 쿠키 발급·삭제·CSRF 확인은 API 몫이다.
 
 export const ACCESS_TOKEN_COOKIE = "bo_at";
 export const REFRESH_TOKEN_COOKIE = "bo_rt";
 
-// AT 만료 이만큼 전부터 미리 갱신한다.
-export const REFRESH_LEEWAY_SECONDS = 60;
-
-export type ApiAdminTokenResponse = {
-  accessToken: string;
-  accessTokenExpiresAt: string;
-  /** 동시 refresh grace 구간에서는 null — 기존 RT 쿠키를 그대로 둔다. */
-  refreshToken: string | null;
-  refreshTokenExpiresAt: string;
-  mustChangePassword: boolean;
-};
-
-type CookieOptions = {
-  httpOnly: boolean;
-  secure: boolean;
-  sameSite: "lax";
-  path: string;
-  maxAge: number;
-};
-
-// NextResponse.cookies와 next/headers cookies() 모두 이 모양을 만족한다.
-type CookieWriter = {
-  set(name: string, value: string, options: CookieOptions): unknown;
-};
-
-function baseOptions(maxAge: number): CookieOptions {
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: Math.max(0, Math.floor(maxAge)),
-  };
-}
-
-function secondsUntil(iso: string): number {
-  return (new Date(iso).getTime() - Date.now()) / 1000;
-}
-
-export function writeSessionCookies(cookies: CookieWriter, tokens: ApiAdminTokenResponse) {
-  cookies.set(
-    ACCESS_TOKEN_COOKIE,
-    tokens.accessToken,
-    baseOptions(secondsUntil(tokens.accessTokenExpiresAt)),
-  );
-
-  const refreshMaxAge = baseOptions(secondsUntil(tokens.refreshTokenExpiresAt));
-  if (tokens.refreshToken) {
-    cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, refreshMaxAge);
-  }
-}
-
-export function clearSessionCookies(cookies: CookieWriter) {
-  cookies.set(ACCESS_TOKEN_COOKIE, "", baseOptions(0));
-  cookies.set(REFRESH_TOKEN_COOKIE, "", baseOptions(0));
-}
+// AT 만료 이만큼 전부터 미리 갱신한다(서버 렌더링 도중 만료되지 않게).
+const REFRESH_LEEWAY_SECONDS = 60;
 
 export type AccessTokenClaims = {
   sub: string;

@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/api/browser";
 import { useState } from "react";
 
 import { ConfirmDialog, Toast } from "@/components/ui/confirm-dialog";
@@ -78,7 +79,7 @@ export function SoftwareVersionManager({
     }
     setAdding(true);
     try {
-      const response = await fetch("/api/admin/software-versions", {
+      const response = await adminFetch("/api/v1/software-versions", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(newInput),
@@ -120,7 +121,7 @@ export function SoftwareVersionManager({
     }
     setSaving(true);
     try {
-      const response = await fetch(`/api/admin/software-versions/${editingId}`, {
+      const response = await adminFetch(`/api/v1/software-versions/${editingId}`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(editInput),
@@ -149,7 +150,7 @@ export function SoftwareVersionManager({
     setDeletingItem(null);
     setDeleting(true);
     try {
-      const response = await fetch(`/api/admin/software-versions/${item.id}`, {
+      const response = await adminFetch(`/api/v1/software-versions/${item.id}`, {
         method: "DELETE",
       });
       if (!response.ok) {

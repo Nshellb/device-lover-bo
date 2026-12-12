@@ -1,5 +1,6 @@
 "use client";
 
+import { adminFetch } from "@/lib/api/browser";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -38,13 +39,12 @@ export function DeviceDetailModal({
   const isLoading = fetched.id !== id;
   const state: ModalState = isLoading ? { status: "loading" } : fetched.state;
 
-  // Fetches through the same-origin Route Handler (app/api/admin/devices/[id]),
-  // which proxies to the Rust API — the browser can't call it directly (no CORS layer there).
-  // This admin-by-id route sees drafts/archived devices too, unlike the public one.
+  // Calls the API's admin-by-id route directly; it sees drafts/archived devices too,
+  // unlike the public one.
   useEffect(() => {
     let cancelled = false;
 
-    fetch(`/api/admin/devices/${encodeURIComponent(id)}`)
+    adminFetch(`/api/v1/devices/by-id/${encodeURIComponent(id)}`)
       .then(async (response) => {
         if (cancelled) return;
         if (!response.ok) {

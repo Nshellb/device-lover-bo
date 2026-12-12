@@ -1,38 +1,28 @@
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 
 import { toKoreanErrorMessage } from "@/lib/api/error-messages";
-import { clientHeadersFrom } from "@/lib/auth/api";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/auth/session";
 import type {
   ApiAdminAccount,
   ApiAdminBrand,
   ApiAdminDeviceSearchField,
   ApiAdminDeviceSort,
-  ApiBrandInput,
   ApiCamera,
   ApiCameraListResponse,
   ApiCameraSeries,
-  ApiCameraWriteRequest,
   ApiCatalogBrand,
-  ApiCreateAdminAccountRequest,
   ApiAdminAuditEvent,
-  ApiCreatedAdminAccount,
-  ApiResetAdminPasswordResponse,
-  ApiUpdateAdminAccountRequest,
   ApiDeviceDetail,
   ApiDeviceListResponse,
-  ApiDeviceWriteRequest,
   ApiErrorEnvelope,
   ApiPublicationStatus,
   ApiSoftwareVersion,
-  ApiSoftwareVersionInput,
   ApiWirelessTechnology,
-  ApiWirelessTechnologyInput,
 } from "@/lib/api/types";
 
-// Server-only: this calls the Rust API directly (device-lover-api has no CORS
-// layer), so it must only run in Server Components or Route Handlers. Client
-// components go through this app's own Route Handlers under app/api/* instead.
+// Server-only: Server Components read data from the Rust API over the internal URL,
+// forwarding the session cookie's AT. Client components call the API directly with
+// lib/api/browser.ts (API_BASE_URL here vs NEXT_PUBLIC_API_BASE_URL there).
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:4040";
 const REVALIDATE_SECONDS = 30;
 
@@ -58,7 +48,7 @@ function buildUrl(path: string, params?: Record<string, string | undefined>): UR
   return url;
 }
 
-// proxy가 요청 직전에 AT를 갱신해 두므로 여기서는 쿠키의 AT를 그대로 싣기만 한다.
+// proxy가 만료 임박 AT를 API refresh로 먼저 갱신시키므로 여기서는 쿠키의 AT를 그대로 싣기만 한다.
 async function authorizationHeader(): Promise<Record<string, string>> {
   const accessToken = (await cookies()).get(ACCESS_TOKEN_COOKIE)?.value;
   return accessToken ? { authorization: `Bearer ${accessToken}` } : {};
@@ -67,29 +57,16 @@ async function authorizationHeader(): Promise<Record<string, string>> {
 async function apiFetch<T>(
   path: string,
   params?: Record<string, string | undefined>,
-  options?:
-    | { method: "POST" | "PUT" | "PATCH"; body: unknown }
-    | { noStore: true },
+  options?: { noStore: true },
 ): Promise<T> {
   const url = buildUrl(path, params);
   const authorization = await authorizationHeader();
+  // 조회만 한다. 변경은 브라우저가 API를 직접 부른다(감사 기록의 IP·UA도 브라우저 것).
   const response = await fetch(
     url,
-    options && "method" in options
-      ? {
-          method: options.method,
-          // 변경 요청은 감사 기록에 남으므로 브라우저의 IP·UA를 함께 넘긴다.
-          headers: {
-            "content-type": "application/json",
-            ...clientHeadersFrom(await headers()),
-            ...authorization,
-          },
-          body: JSON.stringify(options.body),
-          cache: "no-store",
-        }
-      : options && "noStore" in options
-        ? { cache: "no-store", headers: authorization }
-        : { next: { revalidate: REVALIDATE_SECONDS }, headers: authorization },
+    options?.noStore
+      ? { cache: "no-store", headers: authorization }
+      : { next: { revalidate: REVALIDATE_SECONDS }, headers: authorization },
   );
 
   if (!response.ok) {
@@ -99,18 +76,6 @@ async function apiFetch<T>(
   return response.json() as Promise<T>;
 }
 
-// Same error handling as apiFetch, but for a DELETE whose success response
-// (204) has no body to parse.
-async function apiDelete(path: string): Promise<void> {
-  const response = await fetch(buildUrl(path), {
-    method: "DELETE",
-    cache: "no-store",
-    headers: await authorizationHeader(),
-  });
-  if (!response.ok) {
-    await throwApiRequestError(path, response);
-  }
-}
 
 async function throwApiRequestError(path: string, response: Response): Promise<never> {
   let code = "unknown_error";
@@ -125,22 +90,6 @@ async function throwApiRequestError(path: string, response: Response): Promise<n
   }
 
   throw new ApiRequestError(response.status, code, toKoreanErrorMessage(code, message));
-}
-
-export async function listDevices(params: { page?: number; pageSize?: number } = {}): Promise<ApiDeviceListResponse> {
-  return apiFetch<ApiDeviceListResponse>("/api/v1/devices", {
-    page: params.page?.toString(),
-    page_size: params.pageSize?.toString(),
-  });
-}
-
-export async function getDeviceByIdentifier(identifier: string): Promise<ApiDeviceDetail | null> {
-  try {
-    return await apiFetch<ApiDeviceDetail>(`/api/v1/devices/${encodeURIComponent(identifier)}`);
-  } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 404) return null;
-    throw error;
-  }
 }
 
 // Admin reads bypass the public "is this ready to show?" gate, so drafts and
@@ -233,50 +182,11 @@ export async function getAdminDeviceByIdOrSlug(value: string): Promise<ApiDevice
   return UUID_PATTERN.test(value) ? getAdminDeviceById(value) : getAdminDeviceBySlug(value);
 }
 
-export async function createDevice(payload: ApiDeviceWriteRequest): Promise<ApiDeviceDetail> {
-  return apiFetch<ApiDeviceDetail>("/api/v1/devices", undefined, { method: "POST", body: payload });
-}
-
-export async function updateDevice(id: string, payload: ApiDeviceWriteRequest): Promise<ApiDeviceDetail> {
-  return apiFetch<ApiDeviceDetail>(`/api/v1/devices/by-id/${encodeURIComponent(id)}`, undefined, {
-    method: "PUT",
-    body: payload,
-  });
-}
-
 // Full, unfiltered brand roster (unlike listAdminDeviceBrands, which only
 // returns brands that already have a smartphone) — for the brand management
 // page and the device/camera form's brand dropdown.
 export async function listAdminBrands(): Promise<ApiAdminBrand[]> {
   return apiFetch<ApiAdminBrand[]>("/api/v1/brands", undefined, { noStore: true });
-}
-
-export async function getAdminBrandById(id: string): Promise<ApiAdminBrand | null> {
-  try {
-    return await apiFetch<ApiAdminBrand>(
-      `/api/v1/brands/${encodeURIComponent(id)}`,
-      undefined,
-      { noStore: true },
-    );
-  } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 404) return null;
-    throw error;
-  }
-}
-
-export async function createBrand(payload: ApiBrandInput): Promise<ApiAdminBrand> {
-  return apiFetch<ApiAdminBrand>("/api/v1/brands", undefined, { method: "POST", body: payload });
-}
-
-export async function updateBrand(id: string, payload: ApiBrandInput): Promise<ApiAdminBrand> {
-  return apiFetch<ApiAdminBrand>(`/api/v1/brands/${encodeURIComponent(id)}`, undefined, {
-    method: "PUT",
-    body: payload,
-  });
-}
-
-export async function deleteBrand(id: string): Promise<void> {
-  return apiDelete(`/api/v1/brands/${encodeURIComponent(id)}`);
 }
 
 export async function listWirelessTechnologies(): Promise<ApiWirelessTechnology[]> {
@@ -287,60 +197,12 @@ export async function listWirelessTechnologies(): Promise<ApiWirelessTechnology[
   );
 }
 
-export async function createWirelessTechnology(
-  payload: ApiWirelessTechnologyInput,
-): Promise<ApiWirelessTechnology> {
-  return apiFetch<ApiWirelessTechnology>("/api/v1/wireless-technologies", undefined, {
-    method: "POST",
-    body: payload,
-  });
-}
-
-export async function updateWirelessTechnology(
-  id: string,
-  payload: ApiWirelessTechnologyInput,
-): Promise<ApiWirelessTechnology> {
-  return apiFetch<ApiWirelessTechnology>(
-    `/api/v1/wireless-technologies/${encodeURIComponent(id)}`,
-    undefined,
-    { method: "PUT", body: payload },
-  );
-}
-
-export async function deleteWirelessTechnology(id: string): Promise<void> {
-  return apiDelete(`/api/v1/wireless-technologies/${encodeURIComponent(id)}`);
-}
-
 export async function listSoftwareVersions(): Promise<ApiSoftwareVersion[]> {
   return apiFetch<ApiSoftwareVersion[]>(
     "/api/v1/software-versions",
     undefined,
     { noStore: true },
   );
-}
-
-export async function createSoftwareVersion(
-  payload: ApiSoftwareVersionInput,
-): Promise<ApiSoftwareVersion> {
-  return apiFetch<ApiSoftwareVersion>("/api/v1/software-versions", undefined, {
-    method: "POST",
-    body: payload,
-  });
-}
-
-export async function updateSoftwareVersion(
-  id: string,
-  payload: ApiSoftwareVersionInput,
-): Promise<ApiSoftwareVersion> {
-  return apiFetch<ApiSoftwareVersion>(
-    `/api/v1/software-versions/${encodeURIComponent(id)}`,
-    undefined,
-    { method: "PUT", body: payload },
-  );
-}
-
-export async function deleteSoftwareVersion(id: string): Promise<void> {
-  return apiDelete(`/api/v1/software-versions/${encodeURIComponent(id)}`);
 }
 
 export async function getAdminCameraById(id: string): Promise<ApiCamera | null> {
@@ -356,71 +218,9 @@ export async function getAdminCameraById(id: string): Promise<ApiCamera | null> 
   }
 }
 
-export async function createCamera(payload: ApiCameraWriteRequest): Promise<ApiCamera> {
-  return apiFetch<ApiCamera>("/api/v1/cameras", undefined, { method: "POST", body: payload });
-}
-
-export async function updateCamera(id: string, payload: ApiCameraWriteRequest): Promise<ApiCamera> {
-  return apiFetch<ApiCamera>(`/api/v1/cameras/by-id/${encodeURIComponent(id)}`, undefined, {
-    method: "PUT",
-    body: payload,
-  });
-}
-
 // BO 계정 관리(owner 전용). editor 토큰이면 API가 403을 준다.
 export async function listAdminAccounts(): Promise<ApiAdminAccount[]> {
   return apiFetch<ApiAdminAccount[]>("/api/v1/admin/accounts", undefined, { noStore: true });
-}
-
-export async function createAdminAccount(
-  payload: ApiCreateAdminAccountRequest,
-): Promise<ApiCreatedAdminAccount> {
-  return apiFetch<ApiCreatedAdminAccount>("/api/v1/admin/accounts", undefined, {
-    method: "POST",
-    body: payload,
-  });
-}
-
-export async function updateAdminAccount(
-  id: string,
-  payload: ApiUpdateAdminAccountRequest,
-): Promise<ApiAdminAccount> {
-  return apiFetch<ApiAdminAccount>(`/api/v1/admin/accounts/${encodeURIComponent(id)}`, undefined, {
-    method: "PATCH",
-    body: payload,
-  });
-}
-
-export async function resetAdminAccountPassword(id: string): Promise<ApiResetAdminPasswordResponse> {
-  return apiFetch<ApiResetAdminPasswordResponse>(
-    `/api/v1/admin/accounts/${encodeURIComponent(id)}/reset-password`,
-    undefined,
-    { method: "POST", body: {} },
-  );
-}
-
-export async function unlockAdminAccount(id: string): Promise<ApiAdminAccount> {
-  return apiFetch<ApiAdminAccount>(
-    `/api/v1/admin/accounts/${encodeURIComponent(id)}/unlock`,
-    undefined,
-    { method: "POST", body: {} },
-  );
-}
-
-export async function disableAdminAccount(id: string): Promise<ApiAdminAccount> {
-  return apiFetch<ApiAdminAccount>(
-    `/api/v1/admin/accounts/${encodeURIComponent(id)}/disable`,
-    undefined,
-    { method: "POST", body: {} },
-  );
-}
-
-export async function enableAdminAccount(id: string): Promise<ApiAdminAccount> {
-  return apiFetch<ApiAdminAccount>(
-    `/api/v1/admin/accounts/${encodeURIComponent(id)}/enable`,
-    undefined,
-    { method: "POST", body: {} },
-  );
 }
 
 export const AUDIT_PAGE_SIZE = 50;
@@ -434,4 +234,19 @@ export async function listAdminAuditEvents(params: {
     { targetId: params.targetId, before: params.before, limit: String(AUDIT_PAGE_SIZE) },
     { noStore: true },
   );
+}
+
+export type ApiAdminMe = {
+  id: string;
+  loginId: string;
+  name: string;
+  email: string | null;
+  role: "owner" | "editor";
+  mustChangePassword: boolean;
+  sessionStartedAt: string;
+  lastLoginAt: string | null;
+};
+
+export async function getMe(): Promise<ApiAdminMe> {
+  return apiFetch<ApiAdminMe>("/api/v1/admin/me", undefined, { noStore: true });
 }
