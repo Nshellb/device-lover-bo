@@ -41,6 +41,11 @@ function checkDeployEnv(phase: string) {
   if (problems.length > 0) {
     throw new Error(`Missing deployment settings:\n- ${problems.join("\n- ")}`);
   }
+  // 롤링 배포 중 구·새 버전이 섞이면 화면 이동 대신 새로고침하게 한다(Next가 env를 직접 읽음).
+  // 서버 한 대를 통째로 바꾸는 배포에서는 없어도 되므로 경고만.
+  if (phase === PHASE_PRODUCTION_BUILD && !process.env.NEXT_DEPLOYMENT_ID?.trim()) {
+    console.warn("NEXT_DEPLOYMENT_ID is not set; version skew protection is off (set it to the git SHA)");
+  }
 }
 
 const nextConfig: NextConfig = {
