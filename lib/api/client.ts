@@ -216,6 +216,8 @@ export type ApiAdminMe = {
   email: string | null;
   role: "owner" | "editor";
   mustChangePassword: boolean;
+  otpEnabled: boolean;
+  otpSetupRequired: boolean;
   sessionStartedAt: string;
   lastLoginAt: string | null;
 };

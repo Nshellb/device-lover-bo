@@ -54,6 +54,12 @@ export async function Header() {
             >
               비밀번호 변경
             </Link>
+            <Link
+              href="/account/otp"
+              className="hover:text-zinc-950 hover:underline dark:hover:text-zinc-50"
+            >
+              2단계 인증
+            </Link>
           </>
         )}
         <LogoutButton />

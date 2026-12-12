@@ -17,6 +17,7 @@ const ACTION_LABELS: Record<ApiAdminAuditAction, string> = {
   account_disabled: "계정 삭제",
   account_enabled: "다시 활성화",
   account_recovered: "콘솔 복구",
+  otp_reset: "2단계 인증 초기화",
 };
 
 const ROLE_LABELS: Record<string, string> = { owner: "오너", editor: "편집자" };
@@ -52,6 +53,8 @@ function describe(event: ApiAdminAuditEvent): string {
       return "임시 비밀번호 발급, 로그인 종료";
     case "account_disabled":
       return "로그인 종료, 로그인 불가";
+    case "otp_reset":
+      return detail.wasEnabled ? "OTP 삭제, 로그인 종료" : "등록 전 상태(로그인만 종료)";
     default:
       return "";
   }

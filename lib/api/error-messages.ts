@@ -45,6 +45,17 @@ const EXACT: Record<string, string> = {
   "use /api/v1/admin/me/password to change your own password":
     "본인 비밀번호는 상단의 '비밀번호 변경'에서 바꿔주세요.",
   "password change required": "비밀번호를 먼저 변경해야 합니다.",
+  "two-factor authentication setup required": "2단계 인증(OTP)을 먼저 등록해야 합니다.",
+  "one-time code required": "인증 앱의 6자리 코드를 입력해주세요.",
+  "one-time code is incorrect": "인증 코드가 올바르지 않습니다. 앱의 새 코드로 다시 입력해주세요.",
+  "otp setup expired; start the setup again": "등록 시간이 지났습니다. 처음부터 다시 등록해주세요.",
+  "otp setup changed in another session; start the setup again":
+    "다른 창에서 등록을 다시 시작했습니다. 이 화면을 새로고침해 다시 등록해주세요.",
+  "two-factor authentication is already enabled": "이미 2단계 인증을 등록했습니다.",
+  "two-factor authentication is already enabled; disable it first":
+    "이미 2단계 인증을 등록했습니다. 다시 등록하려면 먼저 해제해주세요.",
+  "use /api/v1/admin/me/otp/disable to remove your own two-factor authentication":
+    "본인 2단계 인증은 상단의 '2단계 인증'에서 해제해주세요.",
   "internal server error": "서버 내부 오류가 발생했습니다.",
   "category must be smartphone": "카테고리는 스마트폰이어야 합니다.",
   "publicationStatus must be draft, published, or archived":
@@ -107,6 +118,9 @@ const FALLBACK_BY_CODE: Record<string, string> = {
   unauthorized: "인증이 필요하거나 인증 정보가 올바르지 않습니다.",
   forbidden: "이 작업을 할 권한이 없습니다.",
   password_change_required: "비밀번호를 먼저 변경해야 합니다.",
+  otp_setup_required: "2단계 인증(OTP)을 먼저 등록해야 합니다.",
+  otp_required: "인증 앱의 6자리 코드를 입력해주세요.",
+  invalid_otp: "인증 코드가 올바르지 않습니다.",
   account_locked: "로그인에 여러 번 실패해 잠시 잠겼습니다.",
   too_many_attempts: "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해주세요.",
   database_unavailable: "데이터베이스에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.",

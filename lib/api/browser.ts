@@ -1,10 +1,11 @@
 // Client Component가 API를 직접 부를 때 쓰는 fetch. 세션은 API가 심은 httpOnly 쿠키로 실린다.
 // - 401: refresh 후 한 번 다시 시도, 안 되면 로그인 화면
 // - 403 password_change_required: 비밀번호 변경 화면
+// - 403 otp_setup_required: 2단계 인증(OTP) 등록 화면
 // - 오류 message는 화면용 한국어로 바꾼다(응답 모양은 API와 같다).
 import { toKoreanErrorMessage } from "@/lib/api/error-messages";
 import type { ApiErrorEnvelope } from "@/lib/api/types";
-import { LOGIN_PATH, PASSWORD_CHANGE_PATH } from "@/lib/auth/session";
+import { LOGIN_PATH, OTP_SETUP_PATH, PASSWORD_CHANGE_PATH } from "@/lib/auth/session";
 
 const PUBLIC_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:4040";
 const AUTH_PATH_PREFIX = "/api/v1/admin/auth/";
@@ -63,6 +64,9 @@ export async function adminFetch(path: string, init: RequestInit = {}): Promise<
   }
   if (code === "password_change_required" && window.location.pathname !== PASSWORD_CHANGE_PATH) {
     window.location.assign(PASSWORD_CHANGE_PATH);
+  }
+  if (code === "otp_setup_required" && window.location.pathname !== OTP_SETUP_PATH) {
+    window.location.assign(OTP_SETUP_PATH);
   }
   return Response.json(
     { error: { code, message: toKoreanErrorMessage(code, message) } },

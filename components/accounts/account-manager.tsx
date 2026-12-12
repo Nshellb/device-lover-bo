@@ -187,6 +187,11 @@ export function AccountManager({
                         <Badge tone="red">잠김 ~{formatDateTime(account.lockedUntil).slice(11)}</Badge>
                       ) : null}
                       {account.mustChangePassword ? <Badge tone="amber">비밀번호 변경 대기</Badge> : null}
+                      {account.otpEnabled ? (
+                        <Badge tone="blue">OTP</Badge>
+                      ) : account.role === "owner" && account.status === "active" ? (
+                        <Badge tone="amber">OTP 등록 대기</Badge>
+                      ) : null}
                     </div>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3">
@@ -434,6 +439,7 @@ function EditAccountDialog({
   const [busy, setBusy] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [confirmingDisable, setConfirmingDisable] = useState(false);
+  const [confirmingOtpReset, setConfirmingOtpReset] = useState(false);
   const isDisabled = account.status === "disabled";
   const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
 
@@ -516,6 +522,23 @@ function EditAccountDialog({
       onUpdated(updated);
       onToast("계정을 다시 활성화했습니다");
       onClose();
+    }
+  }
+
+  async function handleOtpReset() {
+    setConfirmingOtpReset(false);
+    const updated = await request<ApiAdminAccount>(
+      `/api/v1/admin/accounts/${account.id}/otp/reset`,
+      { method: "POST" },
+      "2단계 인증을 초기화하지 못했습니다.",
+    );
+    if (updated) {
+      onUpdated(updated);
+      onToast(
+        updated.role === "owner"
+          ? "2단계 인증을 초기화했습니다. 다음 로그인 때 다시 등록하게 됩니다."
+          : "2단계 인증을 초기화했습니다. 이제 비밀번호만으로 로그인합니다.",
+      );
     }
   }
 
@@ -684,6 +707,35 @@ function EditAccountDialog({
                   <p className="text-sm text-zinc-600 dark:text-zinc-300">비밀번호를 잊었다면 임시 비밀번호를 새로 발급합니다.</p>
                   <button type="button" onClick={() => setConfirmingReset(true)} className={secondaryButtonClass}>
                     비밀번호 초기화
+                  </button>
+                </div>
+              )}
+              {isSelf || !account.otpEnabled ? null : confirmingOtpReset ? (
+                <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/30">
+                  <p className="text-sm text-red-700 dark:text-red-400">
+                    이 계정의 OTP와 복구 코드를 지웁니다. 바로 로그아웃되고, 다음 로그인은 비밀번호만으로
+                    됩니다{account.role === "owner" ? "(오너는 로그인 직후 다시 등록)" : ""}. 휴대폰을 잃어버린
+                    경우에만 쓰고, 본인 확인을 먼저 해주세요.
+                  </p>
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setConfirmingOtpReset(false)} className={secondaryButtonClass}>
+                      취소
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleOtpReset}
+                      disabled={busy}
+                      className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                    >
+                      초기화
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-zinc-600 dark:text-zinc-300">휴대폰을 잃어버렸다면 2단계 인증을 초기화합니다.</p>
+                  <button type="button" onClick={() => setConfirmingOtpReset(true)} className={secondaryButtonClass}>
+                    OTP 초기화
                   </button>
                 </div>
               )}

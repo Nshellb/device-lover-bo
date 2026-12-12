@@ -15,6 +15,8 @@ export type AccessTokenClaims = {
   role: "owner" | "editor";
   /** must_change_password */
   mcp: boolean;
+  /** OTP 등록 필요(owner가 2단계 인증을 아직 등록하지 않음). 예전 토큰에는 없다. */
+  osr?: boolean;
   exp: number;
 };
 
@@ -49,4 +51,5 @@ export function safeNextPath(value: string | null | undefined): string {
 }
 
 export const PASSWORD_CHANGE_PATH = "/account/password";
+export const OTP_SETUP_PATH = "/account/otp";
 export const LOGIN_PATH = "/login";

@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 import {
   ACCESS_TOKEN_COOKIE,
   LOGIN_PATH,
+  OTP_SETUP_PATH,
   PASSWORD_CHANGE_PATH,
   REFRESH_TOKEN_COOKIE,
   isAccessTokenFresh,
@@ -64,6 +65,10 @@ function route(
 
   if (claims.mcp && pathname !== PASSWORD_CHANGE_PATH) {
     return NextResponse.redirect(new URL(PASSWORD_CHANGE_PATH, request.url));
+  }
+  // 비밀번호 변경이 먼저, 그다음 owner의 OTP 등록. 등록 전에는 API도 다른 요청을 막는다.
+  if (!claims.mcp && claims.osr && pathname !== OTP_SETUP_PATH) {
+    return NextResponse.redirect(new URL(OTP_SETUP_PATH, request.url));
   }
 
   if (pathname === LOGIN_PATH) return NextResponse.redirect(new URL("/", request.url));

@@ -279,6 +279,10 @@ export type ApiErrorCode =
   | "database_unavailable"
   | "unauthorized"
   | "conflict"
+  | "password_change_required"
+  | "otp_setup_required"
+  | "otp_required"
+  | "invalid_otp"
   | "unknown_error";
 
 export type ApiErrorEnvelope = {
@@ -307,6 +311,8 @@ export type ApiAdminAccount = {
   /** 비활성 계정일 때만 값이 있다. */
   disabledAt: string | null;
   disabledByLoginId: string | null;
+  /** 2단계 인증(OTP) 등록 여부 */
+  otpEnabled: boolean;
 };
 
 export type ApiCreatedAdminAccount = {
@@ -322,7 +328,8 @@ export type ApiAdminAuditAction =
   | "account_unlocked"
   | "account_disabled"
   | "account_enabled"
-  | "account_recovered";
+  | "account_recovered"
+  | "otp_reset";
 
 export type ApiAdminAuditEvent = {
   id: number;
