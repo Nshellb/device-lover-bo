@@ -41,9 +41,10 @@ const primaryButtonClass =
 const secondaryButtonClass =
   "rounded-lg border border-zinc-300 px-3 py-1.5 text-sm text-zinc-600 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300";
 
-function Badge({ tone, children }: { tone: "zinc" | "red" | "amber" | "blue"; children: React.ReactNode }) {
+function Badge({ tone, children }: { tone: "zinc" | "green" | "red" | "amber" | "blue"; children: React.ReactNode }) {
   const tones = {
     zinc: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
+    green: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400",
     red: "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400",
     amber: "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
     blue: "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
@@ -178,7 +179,7 @@ export function AccountManager({
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">
                       {account.status === "active" ? (
-                        <Badge tone="zinc">활성</Badge>
+                        <Badge tone="green">활성</Badge>
                       ) : (
                         <Badge tone="red">비활성</Badge>
                       )}
