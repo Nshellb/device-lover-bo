@@ -33,6 +33,8 @@ function checkDeployEnv(phase: string) {
   if (phase === PHASE_PRODUCTION_SERVER) {
     // 서버 렌더링이 실행 시점에 읽는다.
     requireUrl("API_BASE_URL", problems);
+    // 세션 갱신 후 돌아올 주소(proxy.ts). 빠지면 15분 뒤 화면 이동에서 API가 400을 준다.
+    requireUrl("BO_PUBLIC_URL", problems);
     const key = process.env.INTERNAL_API_KEY?.trim() ?? "";
     if (Buffer.byteLength(key) < MIN_INTERNAL_KEY_BYTES) {
       problems.push(`INTERNAL_API_KEY must be set (at least ${MIN_INTERNAL_KEY_BYTES} bytes, same as the API)`);
